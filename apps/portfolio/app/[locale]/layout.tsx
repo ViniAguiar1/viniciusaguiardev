@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google"
 import Script from "next/script"
 import { SiteShell } from "@repo/shell/site-shell"
 import { JsonLd } from "@/components/json-ld"
@@ -18,6 +18,14 @@ import "../globals.css"
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  subsets: ["latin"],
+  display: "swap",
+})
+
+// Títulos display (font-serif em @repo/ui/styles/globals.css).
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  weight: "400",
   subsets: ["latin"],
   display: "swap",
 })
@@ -91,7 +99,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     <html
       lang={localeToHtmlLang(locale)}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
     >
       <body>
         <Script

@@ -35,7 +35,7 @@ export function LanguageToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger
         suppressHydrationWarning
-        className="inline-flex items-center gap-1 border bg-canvas px-2 py-1 text-xs text-fg shadow-sm"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs text-fg transition-colors hover:border-field"
       >
         <span className="text-base leading-none">{flag}</span>
       </DropdownMenuTrigger>

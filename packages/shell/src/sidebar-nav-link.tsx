@@ -2,14 +2,12 @@
 
 import { ZoneLink } from "./zone-link"
 import { usePathname } from "next/navigation"
-import { cn } from "@repo/ui/utils"
-import { useSidebar } from "@repo/ui/components/sidebar"
+import { SidebarMenuButton, useSidebar } from "@repo/ui/components/sidebar"
 
-interface SidebarNavLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+interface SidebarNavLinkProps {
   href: string
+  icon: React.ReactNode
   children: React.ReactNode
-  className?: string
-  download?: boolean
 }
 
 /**
@@ -25,42 +23,17 @@ function estaAtiva(pathname: string, href: string): boolean {
   return ehHome ? atual === alvo : atual === alvo || atual.startsWith(`${alvo}/`)
 }
 
-export function SidebarNavLink({ href, children, className, download, ...rest }: SidebarNavLinkProps) {
-  const { setOpenMobile, isMobile } = useSidebar()
+export function SidebarNavLink({ href, icon, children }: SidebarNavLinkProps) {
+  const { isMobile, setOpenMobile } = useSidebar()
   const pathname = usePathname() ?? "/"
-
-  const handleClick = () => {
-    if (isMobile) {
-      setOpenMobile(false)
-    }
-  }
-
-  if (download) {
-    return (
-      <a href={href} className={className} style={{ transition: "color 0.2s" }} download onClick={handleClick} {...rest}>
-        {children}
-      </a>
-    )
-  }
-
   const ativa = estaAtiva(pathname, href)
 
   return (
-    <ZoneLink
-      href={href}
-      // Estado ativo por contraste de valor e um filete à esquerda, que é o
-      // idioma do resto do site. O filete transparente no estado inativo
-      // reserva o espaço, senão o item saltaria 1px ao virar ativo.
-      className={cn(
-        "border-l pl-3 -ml-3 transition-colors",
-        ativa ? "border-fg text-fg" : "border-transparent text-mu hover:text-fg",
-        className,
-      )}
-      aria-current={ativa ? "page" : undefined}
-      onClick={handleClick}
-      {...rest}
-    >
-      {children}
-    </ZoneLink>
+    <SidebarMenuButton asChild isActive={ativa} className="h-9 text-[14px] text-mu data-[active=true]:text-fg hover:text-fg">
+      <ZoneLink href={href} aria-current={ativa ? "page" : undefined} onClick={() => isMobile && setOpenMobile(false)}>
+        {icon}
+        <span>{children}</span>
+      </ZoneLink>
+    </SidebarMenuButton>
   )
 }

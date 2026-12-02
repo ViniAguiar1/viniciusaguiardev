@@ -27,9 +27,9 @@ export function ModeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild suppressHydrationWarning>
-        <Button variant="outline" size="icon" suppressHydrationWarning>
-          <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-          <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
+        <Button variant="outline" size="icon" className="size-9 rounded-full border-line bg-card" suppressHydrationWarning>
+          <Sun className="size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
+          <Moon className="absolute size-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
           <span className="sr-only">
             {t(locale, { pt: "Alternar tema", en: "Toggle theme", es: "Cambiar tema", jp: "テーマを切り替える", fr: "Changer de thème" })}
           </span>

@@ -1,0 +1,955 @@
+{
+  "slug": "ai-that-writes-on-behalf-of-customers",
+  "coverSubject": "a single sealed envelope held upright between two precise mechanical clamps under a narrow beam of light, a faint grid of thin ruled lines behind it fading into darkness, no text, no symbols, no figures",
+  "title": "IA que escreve em nome do cliente: contexto, revisão humana, prompt injection e custo",
+  "title_en": "AI that writes on the customer's behalf: context, human review, prompt injection and cost",
+  "title_es": "IA que escribe en nombre del cliente: contexto, revisión humana, prompt injection y costo",
+  "title_jp": "顧客の名前で書く AI：コンテキスト、人によるレビュー、プロンプトインジェクション、コスト",
+  "title_fr": "Une IA qui écrit au nom du client : contexte, relecture humaine, prompt injection et coût",
+  "description": "Quatro entregas num SaaS B2B de prospecção no LinkedIn em que a IA escreve 91% das mensagens: custo de IA atribuído por cliente, revisão humana da nota de convite, o significado de \"Career Break\" no prompt e recontato com a conversa anterior tratada como dado.",
+  "description_en": "Four deliveries in a B2B LinkedIn prospecting SaaS where AI writes 91% of the messages: AI cost attributed per customer, human review of the invite note, what \"Career Break\" means in a prompt, and re-contact with the previous conversation treated as data.",
+  "description_es": "Cuatro entregas en un SaaS B2B de prospección en LinkedIn donde la IA escribe el 91% de los mensajes: costo de IA atribuido por cliente, revisión humana de la nota de invitación, qué significa \"Career Break\" en el prompt y recontacto con la conversación anterior tratada como dato.",
+  "description_jp": "AI がメッセージの 91% を書く LinkedIn 営業開拓の B2B SaaS での 4 つの取り組み。顧客ごとの AI コストの帰属、招待ノートの人によるレビュー、プロンプトにおける「Career Break」の意味、そして前回の会話をデータとして扱う再アプローチ。",
+  "description_fr": "Quatre livraisons dans un SaaS B2B de prospection LinkedIn où l'IA écrit 91 % des messages : coût de l'IA attribué par client, relecture humaine de la note d'invitation, le sens de « Career Break » dans un prompt, et un recontact où la conversation précédente est traitée comme une donnée.",
+  "date": "2 de dez de 2026",
+  "date_en": "Dec 2, 2026",
+  "date_es": "2 de dic. de 2026",
+  "date_jp": "2026年12月2日",
+  "date_fr": "2 décembre 2026",
+  "publishedAt": "2026-12-02",
+  "readTime": "9 min de leitura",
+  "readTime_en": "9 min read",
+  "readTime_es": "9 min de lectura",
+  "readTime_jp": "9分で読めます",
+  "readTime_fr": "9 min de lecture",
+  "tag": "IA",
+  "tag_en": "AI",
+  "tag_es": "IA",
+  "tag_jp": "AI",
+  "tag_fr": "IA",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Na Chattie eu trabalho num produto que escreve mensagens em nome de outras pessoas. É um SaaS B2B de prospecção no LinkedIn com IA, um \"SDR de IA\": a conta conecta o perfil, monta a campanha, e a IA redige convites, primeiras mensagens e follow-ups que saem com o nome do cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "A escala dá a medida do peso disso. Nos últimos 30 dias (em 02/12/2026), foram 85 mil mensagens enviadas, 91% delas escritas pela IA, para mais de 200 empresas pagantes e 2,5 mil workspaces ativos. Cada uma dessas mensagens cai numa caixa de entrada real, assinada por uma pessoa real que muitas vezes não leu o texto antes de ele sair."
+    },
+    {
+      "type": "paragraph",
+      "text": "A stack é a que você esperaria: Next.js 16, React 19, TypeScript, Postgres no Supabase com Drizzle, Vercel AI SDK com Claude e Vitest. E a chamada ao modelo, sinceramente, é a parte fácil. São poucas linhas. O que dá trabalho é tudo o que fica em volta dela."
+    },
+    {
+      "type": "paragraph",
+      "text": "Este post junta quatro entregas recentes que mostram esse \"em volta\". Cada uma ataca um problema diferente:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Custo:** saber quanto cada cliente consome de IA.",
+        "**Revisão humana:** deixar uma pessoa aprovar antes do envio.",
+        "**Contexto:** dar ao modelo o significado certo de um dado ambíguo.",
+        "**Entrada externa:** tratar o que vem de fora como dado, não como instrução."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "Custo de IA por cliente",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Começo pelo menos glamoroso. Quando fui olhar o consumo de IA, a maior parte das chamadas ao modelo registrava o consumo, mas não dizia de qual conta ele era. A gente sabia quanto gastava no total. Não sabia quem gastava."
+    },
+    {
+      "type": "paragraph",
+      "text": "Num produto em que a IA escreve 91% das mensagens, isso é um ponto cego de negócio. Plano, preço e limite dependem de saber se o uso está espalhado ou concentrado em poucas contas. Sem atribuição, essa conversa acontece no chute."
+    },
+    {
+      "type": "paragraph",
+      "text": "No PR #1141 a atribuição virou obrigatória em toda chamada de IA: cada chamada declara a feature e a conta. A parte de que eu mais gosto é a que impede a regressão. Um teste estrutural varre as chamadas e falha o PR se aparecer uma sem feature ou sem conta. Não depende de alguém lembrar no review."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nimport { describe, it, expect } from \"vitest\"\nimport { findAiCalls } from \"./test-utils/ai-calls\"\n\ndescribe(\"AI cost attribution\", () => {\n  it(\"every AI call declares a feature and an account\", () => {\n    const unattributed = findAiCalls(\"src\")\n      .filter((call) => !call.feature || !call.accountId)\n      .map((call) => `${call.file}:${call.line}`)\n\n    expect(unattributed).toEqual([])\n  })\n})"
+    },
+    {
+      "type": "paragraph",
+      "text": "A atribuição viaja em headers internos, e esses headers são removidos antes de a requisição chegar ao provedor. Identificador de conta é metadado nosso; quem serve o modelo não precisa dele."
+    },
+    {
+      "type": "paragraph",
+      "text": "Por cima disso saiu um relatório interno: as top-N contas por custo em USD e por tokens, separadas por feature. Ele é para o time de negócio, não para a engenharia. Com ele dá para acompanhar, mês a mês, quem são os usuários pesados e em que parte do produto o consumo deles está."
+    },
+    {
+      "type": "heading",
+      "text": "Revisão humana da nota de convite",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "O produto tem um modo copiloto: a IA escreve, a pessoa revisa, e só então a mensagem sai. As mensagens passavam por esse fluxo. A nota do convite de conexão, não. No modo copiloto ela era gerada pela IA e enviada sem revisão, o contrário exato do que espera quem escolhe o copiloto."
+    },
+    {
+      "type": "paragraph",
+      "text": "No PR #1164 a nota passou a virar um rascunho no Inbox, como as outras mensagens. A pessoa pode aprovar, rejeitar, regenerar ou editar, e cada uma dessas ações muda o estado do lead e devolve o convite à fila do sequenciador."
+    },
+    {
+      "type": "paragraph",
+      "text": "O trabalho de verdade estava nas bordas. Um passo de sequência tem várias saídas, e a regra que guiou a implementação foi que nenhuma delas deixa um rascunho órfão no Inbox: um texto esperando aprovação para um convite que nunca mais vai sair. Rascunho órfão é pior que nenhum rascunho, porque ensina o usuário a não confiar na fila."
+    },
+    {
+      "type": "heading",
+      "text": "O que \"Career Break\" significa",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Esse foi o bug mais instrutivo. O LinkedIn guarda \"Career Break\", \"Self-employed\" e \"Open to Work\" no campo de empresa. A IA recebia esse campo e o tratava como nome de empresa, e escrevia de acordo."
+    },
+    {
+      "type": "paragraph",
+      "text": "O estrago não parava na primeira mensagem. Quando o lead respondia corrigindo, o classificador de respostas marcava a conversa como \"pessoa errada\". Um dado mal interpretado na entrada virava uma decisão errada lá na frente, em outra parte do sistema."
+    },
+    {
+      "type": "paragraph",
+      "text": "No PR #1181 eu criei um catálogo puro de status de carreira. Três decisões fizeram diferença:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**A detecção casa o rótulo inteiro.** Uma empresa com nome parecido com um desses status não é confundida com ele.",
+        "**Todos os prompts usam a mesma frase descritiva.** Em vez de cada prompt improvisar como explicar a situação, o catálogo fornece a frase, e o modelo recebe o mesmo significado em todo lugar.",
+        "**Um status novo é uma linha no catálogo.** Sem mexer em prompt nem em classificador."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch: a pure catalog, matched on the whole label\nconst CAREER_STATUSES = [\n  { label: \"career break\", description: \"is currently on a career break\" },\n  { label: \"self-employed\", description: \"works independently\" },\n  { label: \"open to work\", description: \"is looking for a new role\" },\n] as const\n\nexport function detectCareerStatus(company: string) {\n  const normalized = company.trim().toLowerCase()\n  return CAREER_STATUSES.find((s) => s.label === normalized) ?? null\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "A lição que eu tiro daqui: muito do que parece alucinação é contexto errado entregue com confiança. O modelo fez exatamente o que o dado sugeria. O conserto não foi reescrever o prompt; foi dizer ao prompt o que o dado significa."
+    },
+    {
+      "type": "heading",
+      "text": "Recontato com memória da conversa anterior",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "O PR #1193 adicionou uma opção por campanha para falar de novo com pessoas que a mesma conta já abordou. Recontato sem memória é constrangedor: a IA se apresentaria como se fosse a primeira vez para alguém que já conversou com o cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "Então a primeira mensagem gerada recebe a conversa anterior no prompt. E aqui aparece o problema que está no título: aquela conversa tem texto escrito pelo lead. É entrada externa. Se ela entra crua no prompt, qualquer pessoa que um dia respondeu uma mensagem ganha um jeito de dar instruções ao modelo que escreve em nome do cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "Por isso a conversa entra como um bloco cercado e sanitizado:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Uma linha só**, sem quebras que imitem a estrutura do prompt.",
+        "**Marcadores removidos**, para o texto não conseguir fechar o bloco e escapar dele.",
+        "**Limite de tamanho.**",
+        "**Sem links.**"
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nexport function fencePreviousConversation(text: string, maxChars: number) {\n  const body = text\n    .replace(/<\\/?previous_conversation>/gi, \"\") // markers can't close the fence\n    .replace(/https?:\\/\\/\\S+/gi, \"\") // no links\n    .replace(/\\s+/g, \" \") // a single line\n    .trim()\n    .slice(0, maxChars) // length limit\n\n  return `<previous_conversation>${body}</previous_conversation>`\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "Isso mitiga prompt injection, não elimina. O modelo continua lendo o texto. O que muda é que ele chega como dado delimitado, sem a forma de uma instrução e sem espaço para carregar muita coisa."
+    },
+    {
+      "type": "paragraph",
+      "text": "A outra metade do recurso é respeitar quem não quer conversa. O opt-out continua valendo: o bloqueio fica se o lead pediu para sair, se foi ofensivo ou se está com um agente humano. Recontato é uma opção da campanha, não um jeito de contornar um não."
+    },
+    {
+      "type": "heading",
+      "text": "Decisões menores, mesma linha",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Algumas entregas menores seguem o mesmo raciocínio:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Remarcação com classificador leve.** Um classificador com Haiku detecta pedidos de remarcação e só age com alta confiança (#1129). Na dúvida, não faz nada, que é o erro mais barato.",
+        "**IA só quando pedida, com custo explícito.** O re-ranking com IA roda sob demanda, com o custo escrito no botão: \"Avaliar com IA · 5 créditos\". A prévia padrão usa o índice, sem IA (#1108).",
+        "**O idioma do usuário, não \"português\" fixo.** Prompts que tinham \"português\" escrito no texto passaram a receber o idioma do usuário (#1120, #1112)."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "A regra de negócio fica fora do prompt",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Olhando as quatro histórias juntas, o padrão se repete: a regra de negócio mora em funções puras e testadas, como `detectCareerStatus`, e não espalhada pelos prompts. O prompt consome a regra; não é onde ela é definida. Isso deixa a regra testável com Vitest como qualquer outro código, sem chamar modelo nenhum."
+    },
+    {
+      "type": "paragraph",
+      "text": "E a documentação anda junto. São 38 documentos de regras de negócio, atualizados no mesmo PR da mudança. Alguns alimentam a base de conhecimento do assistente de suporte ao cliente, então uma regra desatualizada ali não é só documentação velha: vira uma resposta errada para um cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "Quando a IA escreve em nome de alguém, a chamada ao modelo é o pedaço pequeno. O trabalho é decidir o que ela sabe, quem revisa antes de sair, o que vem de fora e pode ser lido sem ser obedecido, e quanto cada cliente custa. É ali que está a engenharia."
+    }
+  ],
+  "blocks_en": [
+    {
+      "type": "paragraph",
+      "text": "At Chattie I work on a product that writes messages on other people's behalf. It's a B2B SaaS for LinkedIn prospecting with AI, an \"AI SDR\": an account connects its profile, sets up a campaign, and the AI drafts invites, first messages and follow-ups that go out under the customer's name."
+    },
+    {
+      "type": "paragraph",
+      "text": "The scale tells you how much that weighs. In the last 30 days (as of 12/02/2026), that was 85k messages sent, 91% of them written by the AI, for 200+ paying companies and 2.5k active workspaces. Every one of those messages lands in a real inbox, signed by a real person who often didn't read it before it went out."
+    },
+    {
+      "type": "paragraph",
+      "text": "The stack is what you'd expect: Next.js 16, React 19, TypeScript, Postgres on Supabase with Drizzle, the Vercel AI SDK with Claude, and Vitest. And the model call, honestly, is the easy part. It's a few lines. The hard part is everything around it."
+    },
+    {
+      "type": "paragraph",
+      "text": "This post collects four recent deliveries that show what \"around it\" means. Each one tackles a different problem:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Cost:** knowing how much AI each customer consumes.",
+        "**Human review:** letting a person approve before anything is sent.",
+        "**Context:** giving the model the right meaning for an ambiguous field.",
+        "**External input:** treating what comes from outside as data, not as instructions."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "AI cost per customer",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "I'll start with the least glamorous one. When I looked into AI usage, most model calls recorded consumption but didn't say which account it belonged to. We knew how much we spent in total. We didn't know who was spending it."
+    },
+    {
+      "type": "paragraph",
+      "text": "In a product where the AI writes 91% of the messages, that's a business blind spot. Plans, pricing and limits all depend on knowing whether usage is spread out or concentrated in a few accounts. Without attribution, that conversation is guesswork."
+    },
+    {
+      "type": "paragraph",
+      "text": "In PR #1141, attribution became mandatory on every AI call: each call declares its feature and its account. My favorite part is the one that prevents regressions. A structural test scans the calls and fails the PR if one shows up without a feature or an account. Nobody has to remember it in review."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nimport { describe, it, expect } from \"vitest\"\nimport { findAiCalls } from \"./test-utils/ai-calls\"\n\ndescribe(\"AI cost attribution\", () => {\n  it(\"every AI call declares a feature and an account\", () => {\n    const unattributed = findAiCalls(\"src\")\n      .filter((call) => !call.feature || !call.accountId)\n      .map((call) => `${call.file}:${call.line}`)\n\n    expect(unattributed).toEqual([])\n  })\n})"
+    },
+    {
+      "type": "paragraph",
+      "text": "Attribution travels in internal headers, and those headers are stripped before the request reaches the provider. An account identifier is our metadata; whoever serves the model doesn't need it."
+    },
+    {
+      "type": "paragraph",
+      "text": "On top of that came an internal report: the top-N accounts by USD cost and by tokens, split by feature. It's for the business team, not for engineering. With it they can follow, month to month, who the heavy users are and which part of the product their usage comes from."
+    },
+    {
+      "type": "heading",
+      "text": "Human review of the connection note",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The product has a copilot mode: the AI writes, a person reviews, and only then does the message go out. Messages went through that flow. The connection invite note didn't. In copilot mode it was generated by the AI and sent without review, the exact opposite of what someone choosing copilot expects."
+    },
+    {
+      "type": "paragraph",
+      "text": "In PR #1164 the note became a draft in the Inbox, like every other message. The person can approve, reject, regenerate or edit it, and each of those actions updates the lead's state and puts the invite back in the sequencer's queue."
+    },
+    {
+      "type": "paragraph",
+      "text": "The real work was at the edges. A sequence step has several ways out, and the rule behind the implementation was that none of them leaves an orphan draft in the Inbox: text waiting for approval for an invite that will never be sent. An orphan draft is worse than no draft, because it teaches users not to trust the queue."
+    },
+    {
+      "type": "heading",
+      "text": "What \"Career Break\" means",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "This was the most instructive bug. LinkedIn stores \"Career Break\", \"Self-employed\" and \"Open to Work\" in the company field. The AI received that field, treated it as a company name, and wrote accordingly."
+    },
+    {
+      "type": "paragraph",
+      "text": "The damage didn't stop at the first message. When the lead replied to correct it, the reply classifier marked the conversation as \"wrong person\". A field misread on the way in turned into a wrong decision further down, in a different part of the system."
+    },
+    {
+      "type": "paragraph",
+      "text": "In PR #1181 I built a pure catalog of career statuses. Three decisions made the difference:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Detection matches the whole label.** A company whose name resembles one of these statuses isn't mistaken for it.",
+        "**Every prompt uses the same descriptive phrase.** Instead of each prompt improvising how to explain the situation, the catalog provides the phrase, and the model gets the same meaning everywhere.",
+        "**A new status is one line in the catalog.** No prompt or classifier changes."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch: a pure catalog, matched on the whole label\nconst CAREER_STATUSES = [\n  { label: \"career break\", description: \"is currently on a career break\" },\n  { label: \"self-employed\", description: \"works independently\" },\n  { label: \"open to work\", description: \"is looking for a new role\" },\n] as const\n\nexport function detectCareerStatus(company: string) {\n  const normalized = company.trim().toLowerCase()\n  return CAREER_STATUSES.find((s) => s.label === normalized) ?? null\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "My takeaway: a lot of what looks like hallucination is wrong context delivered with confidence. The model did exactly what the data suggested. The fix wasn't rewriting the prompt; it was telling the prompt what the data means."
+    },
+    {
+      "type": "heading",
+      "text": "Re-contact with memory of the previous conversation",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "PR #1193 added a per-campaign option to reach out again to people the same account had already approached. Re-contact without memory is awkward: the AI would introduce itself as if for the first time to someone who has already talked to the customer."
+    },
+    {
+      "type": "paragraph",
+      "text": "So the first generated message receives the previous conversation in the prompt. And this is where the problem in the title shows up: that conversation contains text written by the lead. It's external input. If it goes into the prompt raw, anyone who ever replied to a message gets a way to give instructions to the model that writes on the customer's behalf."
+    },
+    {
+      "type": "paragraph",
+      "text": "That's why the conversation goes in as a fenced, sanitized block:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**A single line**, with no line breaks that could mimic the prompt's structure.",
+        "**Markers removed**, so the text can't close the block and escape it.",
+        "**A length limit.**",
+        "**No links.**"
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nexport function fencePreviousConversation(text: string, maxChars: number) {\n  const body = text\n    .replace(/<\\/?previous_conversation>/gi, \"\") // markers can't close the fence\n    .replace(/https?:\\/\\/\\S+/gi, \"\") // no links\n    .replace(/\\s+/g, \" \") // a single line\n    .trim()\n    .slice(0, maxChars) // length limit\n\n  return `<previous_conversation>${body}</previous_conversation>`\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "This mitigates prompt injection; it doesn't eliminate it. The model still reads the text. What changes is that it arrives as delimited data, without the shape of an instruction and without room to carry much."
+    },
+    {
+      "type": "paragraph",
+      "text": "The other half of the feature is respecting people who don't want to talk. Opt-out still applies: the lock stays if the lead asked to leave, was offensive, or is with a human agent. Re-contact is a campaign option, not a way around a no."
+    },
+    {
+      "type": "heading",
+      "text": "Smaller decisions, same line of thinking",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "A few smaller deliveries follow the same reasoning:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Rescheduling with a light classifier.** A Haiku classifier detects reschedule requests and only acts with high confidence (#1129). When in doubt it does nothing, which is the cheapest mistake.",
+        "**AI only when asked, with an explicit cost.** AI re-ranking runs on demand, with the cost written on the button: \"Evaluate with AI · 5 credits\". The default preview uses the index, with no AI (#1108).",
+        "**The user's language, not hard-coded \"Portuguese\".** Prompts that had \"Portuguese\" written into them now receive the user's language (#1120, #1112)."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "Business rules live outside the prompt",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Looking at the four stories together, the pattern repeats: business rules live in pure, tested functions like `detectCareerStatus`, not scattered across prompts. The prompt consumes the rule; it isn't where the rule is defined. That makes the rule testable with Vitest like any other code, without calling a model at all."
+    },
+    {
+      "type": "paragraph",
+      "text": "And the documentation moves with it. There are 38 business-rule docs, updated in the same PR as the change. Some of them feed the knowledge base of the customer-support assistant, so a stale rule there isn't just outdated docs: it becomes a wrong answer to a customer."
+    },
+    {
+      "type": "paragraph",
+      "text": "When AI writes on someone's behalf, the model call is the small piece. The work is deciding what it knows, who reviews before it goes out, what comes from outside and can be read without being obeyed, and how much each customer costs. That's where the engineering is."
+    }
+  ],
+  "blocks_es": [
+    {
+      "type": "paragraph",
+      "text": "En Chattie trabajo en un producto que escribe mensajes en nombre de otras personas. Es un SaaS B2B de prospección en LinkedIn con IA, un \"SDR de IA\": la cuenta conecta su perfil, arma la campaña, y la IA redacta invitaciones, primeros mensajes y follow-ups que salen con el nombre del cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "La escala da la medida de lo que eso pesa. En los últimos 30 días (al 02/12/2026), fueron 85 mil mensajes enviados, el 91% escritos por la IA, para más de 200 empresas que pagan y 2,5 mil workspaces activos. Cada uno de esos mensajes llega a una bandeja de entrada real, firmado por una persona real que muchas veces no lo leyó antes de que saliera."
+    },
+    {
+      "type": "paragraph",
+      "text": "El stack es el que esperarías: Next.js 16, React 19, TypeScript, Postgres en Supabase con Drizzle, Vercel AI SDK con Claude y Vitest. Y la llamada al modelo, sinceramente, es la parte fácil. Son pocas líneas. Lo que cuesta es todo lo que la rodea."
+    },
+    {
+      "type": "paragraph",
+      "text": "Este post reúne cuatro entregas recientes que muestran ese \"alrededor\". Cada una ataca un problema distinto:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Costo:** saber cuánta IA consume cada cliente.",
+        "**Revisión humana:** dejar que una persona apruebe antes del envío.",
+        "**Contexto:** darle al modelo el significado correcto de un dato ambiguo.",
+        "**Entrada externa:** tratar lo que viene de afuera como dato, no como instrucción."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "Costo de IA por cliente",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Empiezo por lo menos vistoso. Cuando me puse a mirar el consumo de IA, la mayoría de las llamadas al modelo registraba el consumo, pero no decía de qué cuenta era. Sabíamos cuánto gastábamos en total. No sabíamos quién lo gastaba."
+    },
+    {
+      "type": "paragraph",
+      "text": "En un producto donde la IA escribe el 91% de los mensajes, eso es un punto ciego de negocio. Planes, precios y límites dependen de saber si el uso está repartido o concentrado en pocas cuentas. Sin atribución, esa conversación se hace a ojo."
+    },
+    {
+      "type": "paragraph",
+      "text": "En el PR #1141 la atribución pasó a ser obligatoria en toda llamada de IA: cada llamada declara la feature y la cuenta. La parte que más me gusta es la que evita la regresión. Un test estructural recorre las llamadas y hace fallar el PR si aparece una sin feature o sin cuenta. No depende de que alguien se acuerde en el review."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nimport { describe, it, expect } from \"vitest\"\nimport { findAiCalls } from \"./test-utils/ai-calls\"\n\ndescribe(\"AI cost attribution\", () => {\n  it(\"every AI call declares a feature and an account\", () => {\n    const unattributed = findAiCalls(\"src\")\n      .filter((call) => !call.feature || !call.accountId)\n      .map((call) => `${call.file}:${call.line}`)\n\n    expect(unattributed).toEqual([])\n  })\n})"
+    },
+    {
+      "type": "paragraph",
+      "text": "La atribución viaja en headers internos, y esos headers se eliminan antes de que la request llegue al proveedor. El identificador de cuenta es metadato nuestro; quien sirve el modelo no lo necesita."
+    },
+    {
+      "type": "paragraph",
+      "text": "Encima de eso salió un reporte interno: las top-N cuentas por costo en USD y por tokens, separadas por feature. Es para el equipo de negocio, no para ingeniería. Con él se puede seguir, mes a mes, quiénes son los usuarios intensivos y de qué parte del producto viene su consumo."
+    },
+    {
+      "type": "heading",
+      "text": "Revisión humana de la nota de invitación",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "El producto tiene un modo copiloto: la IA escribe, la persona revisa, y recién entonces sale el mensaje. Los mensajes pasaban por ese flujo. La nota de la invitación de conexión, no. En modo copiloto la generaba la IA y se enviaba sin revisión, justo lo contrario de lo que espera quien elige el copiloto."
+    },
+    {
+      "type": "paragraph",
+      "text": "En el PR #1164 la nota pasó a ser un borrador en el Inbox, como los demás mensajes. La persona puede aprobar, rechazar, regenerar o editar, y cada una de esas acciones cambia el estado del lead y devuelve la invitación a la cola del secuenciador."
+    },
+    {
+      "type": "paragraph",
+      "text": "El trabajo de verdad estaba en los bordes. Un paso de secuencia tiene varias salidas, y la regla que guió la implementación fue que ninguna deja un borrador huérfano en el Inbox: un texto esperando aprobación para una invitación que nunca va a salir. Un borrador huérfano es peor que ningún borrador, porque le enseña al usuario a no confiar en la cola."
+    },
+    {
+      "type": "heading",
+      "text": "Qué significa \"Career Break\"",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Este fue el bug más instructivo. LinkedIn guarda \"Career Break\", \"Self-employed\" y \"Open to Work\" en el campo de empresa. La IA recibía ese campo, lo trataba como nombre de empresa y escribía en consecuencia."
+    },
+    {
+      "type": "paragraph",
+      "text": "El daño no terminaba en el primer mensaje. Cuando el lead respondía corrigiendo, el clasificador de respuestas marcaba la conversación como \"persona equivocada\". Un dato mal interpretado en la entrada se convertía en una decisión equivocada más adelante, en otra parte del sistema."
+    },
+    {
+      "type": "paragraph",
+      "text": "En el PR #1181 creé un catálogo puro de estados de carrera. Tres decisiones marcaron la diferencia:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**La detección compara la etiqueta completa.** Una empresa con un nombre parecido a uno de esos estados no se confunde con él.",
+        "**Todos los prompts usan la misma frase descriptiva.** En vez de que cada prompt improvise cómo explicar la situación, el catálogo provee la frase, y el modelo recibe el mismo significado en todas partes.",
+        "**Un estado nuevo es una línea en el catálogo.** Sin tocar prompts ni clasificadores."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch: a pure catalog, matched on the whole label\nconst CAREER_STATUSES = [\n  { label: \"career break\", description: \"is currently on a career break\" },\n  { label: \"self-employed\", description: \"works independently\" },\n  { label: \"open to work\", description: \"is looking for a new role\" },\n] as const\n\nexport function detectCareerStatus(company: string) {\n  const normalized = company.trim().toLowerCase()\n  return CAREER_STATUSES.find((s) => s.label === normalized) ?? null\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "Lo que me llevo de acá: mucho de lo que parece alucinación es contexto equivocado entregado con confianza. El modelo hizo exactamente lo que el dato sugería. El arreglo no fue reescribir el prompt; fue decirle al prompt qué significa el dato."
+    },
+    {
+      "type": "heading",
+      "text": "Recontacto con memoria de la conversación anterior",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "El PR #1193 agregó una opción por campaña para volver a hablar con personas que la misma cuenta ya había abordado. Un recontacto sin memoria es incómodo: la IA se presentaría como si fuera la primera vez ante alguien que ya conversó con el cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "Entonces el primer mensaje generado recibe la conversación anterior en el prompt. Y acá aparece el problema del título: esa conversación tiene texto escrito por el lead. Es entrada externa. Si entra cruda al prompt, cualquier persona que alguna vez respondió un mensaje gana una forma de darle instrucciones al modelo que escribe en nombre del cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "Por eso la conversación entra como un bloque cercado y sanitizado:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Una sola línea**, sin saltos que imiten la estructura del prompt.",
+        "**Marcadores eliminados**, para que el texto no pueda cerrar el bloque y escaparse.",
+        "**Límite de longitud.**",
+        "**Sin links.**"
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nexport function fencePreviousConversation(text: string, maxChars: number) {\n  const body = text\n    .replace(/<\\/?previous_conversation>/gi, \"\") // markers can't close the fence\n    .replace(/https?:\\/\\/\\S+/gi, \"\") // no links\n    .replace(/\\s+/g, \" \") // a single line\n    .trim()\n    .slice(0, maxChars) // length limit\n\n  return `<previous_conversation>${body}</previous_conversation>`\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "Esto mitiga el prompt injection, no lo elimina. El modelo sigue leyendo el texto. Lo que cambia es que llega como dato delimitado, sin forma de instrucción y sin espacio para cargar mucho."
+    },
+    {
+      "type": "paragraph",
+      "text": "La otra mitad de la funcionalidad es respetar a quien no quiere conversar. El opt-out sigue vigente: el bloqueo se mantiene si el lead pidió salir, fue ofensivo o está con un agente humano. El recontacto es una opción de la campaña, no una forma de esquivar un no."
+    },
+    {
+      "type": "heading",
+      "text": "Decisiones más chicas, misma línea",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Algunas entregas más chicas siguen el mismo razonamiento:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Reprogramación con un clasificador liviano.** Un clasificador con Haiku detecta pedidos de reprogramación y solo actúa con alta confianza (#1129). Ante la duda no hace nada, que es el error más barato.",
+        "**IA solo cuando se pide, con costo explícito.** El re-ranking con IA corre bajo demanda, con el costo escrito en el botón: \"Evaluar con IA · 5 créditos\". La vista previa por defecto usa el índice, sin IA (#1108).",
+        "**El idioma del usuario, no \"portugués\" fijo.** Los prompts que tenían \"portugués\" escrito en el texto ahora reciben el idioma del usuario (#1120, #1112)."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "La regla de negocio vive fuera del prompt",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Mirando las cuatro historias juntas, el patrón se repite: la regla de negocio vive en funciones puras y testeadas, como `detectCareerStatus`, y no desparramada en los prompts. El prompt consume la regla; no es donde se define. Eso hace que la regla se pueda testear con Vitest como cualquier otro código, sin llamar a ningún modelo."
+    },
+    {
+      "type": "paragraph",
+      "text": "Y la documentación acompaña. Son 38 documentos de reglas de negocio, actualizados en el mismo PR del cambio. Algunos alimentan la base de conocimiento del asistente de soporte al cliente, así que una regla desactualizada ahí no es solo documentación vieja: se vuelve una respuesta equivocada para un cliente."
+    },
+    {
+      "type": "paragraph",
+      "text": "Cuando la IA escribe en nombre de alguien, la llamada al modelo es la parte chica. El trabajo es decidir qué sabe, quién revisa antes de que salga, qué viene de afuera y puede leerse sin ser obedecido, y cuánto cuesta cada cliente. Ahí está la ingeniería."
+    }
+  ],
+  "blocks_jp": [
+    {
+      "type": "paragraph",
+      "text": "私は Chattie で、他人の名前でメッセージを書くプロダクトに携わっています。AI を使った LinkedIn 営業開拓のための B2B SaaS、いわゆる「AI SDR」です。アカウントがプロフィールを連携してキャンペーンを組むと、AI が招待文、最初のメッセージ、フォローアップを書き、それが顧客の名前で送られます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "その重みは規模を見るとわかります。直近 30 日間（2026年12月2日時点）で送信されたメッセージは 8.5 万件、そのうち 91% を AI が書いており、有料企業は 200 社以上、アクティブなワークスペースは 2,500 です。どのメッセージも実在する受信箱に届き、実在する人の名前で署名されています。しかもその人は、送信前に本文を読んでいないことも多いのです。"
+    },
+    {
+      "type": "paragraph",
+      "text": "スタックは想像どおりです。Next.js 16、React 19、TypeScript、Supabase 上の Postgres と Drizzle、Vercel AI SDK と Claude、そして Vitest。正直なところ、モデルの呼び出しは簡単な部分です。数行で済みます。手間がかかるのは、その周りのすべてです。"
+    },
+    {
+      "type": "paragraph",
+      "text": "この記事では、その「周り」がどういうものかを示す最近の 4 つの取り組みを紹介します。それぞれ別の問題に向き合っています。"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**コスト：** 顧客ごとに AI をどれだけ消費しているかを把握する。",
+        "**人によるレビュー：** 送信前に人が承認できるようにする。",
+        "**コンテキスト：** 曖昧なデータの正しい意味をモデルに渡す。",
+        "**外部入力：** 外から来たものを指示ではなくデータとして扱う。"
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "顧客ごとの AI コスト",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "いちばん地味なものから始めます。AI の利用状況を調べてみると、モデル呼び出しの大半は消費量を記録していても、それがどのアカウントのものかを残していませんでした。全体でいくら使っているかはわかる。でも、誰が使っているかはわからない状態でした。"
+    },
+    {
+      "type": "paragraph",
+      "text": "メッセージの 91% を AI が書くプロダクトにとって、これはビジネス上の死角です。プラン、価格、上限はどれも、利用が広く分散しているのか、一部のアカウントに集中しているのかを知ることが前提になります。帰属がなければ、その議論は勘に頼るしかありません。"
+    },
+    {
+      "type": "paragraph",
+      "text": "PR #1141 で、すべての AI 呼び出しに帰属情報を必須にしました。各呼び出しが機能とアカウントを宣言します。私が特に気に入っているのは、後戻りを防ぐ部分です。構造テストが呼び出しを走査し、機能またはアカウントのない呼び出しが見つかれば PR を失敗させます。レビューで誰かが思い出すことに頼りません。"
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nimport { describe, it, expect } from \"vitest\"\nimport { findAiCalls } from \"./test-utils/ai-calls\"\n\ndescribe(\"AI cost attribution\", () => {\n  it(\"every AI call declares a feature and an account\", () => {\n    const unattributed = findAiCalls(\"src\")\n      .filter((call) => !call.feature || !call.accountId)\n      .map((call) => `${call.file}:${call.line}`)\n\n    expect(unattributed).toEqual([])\n  })\n})"
+    },
+    {
+      "type": "paragraph",
+      "text": "帰属情報は内部ヘッダーで運ばれ、リクエストがプロバイダーに届く前に取り除かれます。アカウント ID はこちら側のメタデータであり、モデルを提供する側には必要ありません。"
+    },
+    {
+      "type": "paragraph",
+      "text": "その上に社内レポートを用意しました。USD コストとトークン数で上位 N 件のアカウントを、機能別に分けて一覧にしたものです。対象はエンジニアリングではなくビジネスチームです。これで、ヘビーユーザーが誰で、プロダクトのどの部分で消費しているのかを月ごとに追えるようになりました。"
+    },
+    {
+      "type": "heading",
+      "text": "接続リクエストのノートを人がレビューする",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "プロダクトにはコパイロットモードがあります。AI が書き、人がレビューし、そのあとで初めてメッセージが送られます。メッセージはこの流れを通っていました。ところが、接続リクエストに添えるノートは違いました。コパイロットモードでも AI が生成してそのまま送信されていたのです。コパイロットを選んだ人が期待することと、まさに正反対でした。"
+    },
+    {
+      "type": "paragraph",
+      "text": "PR #1164 で、このノートもほかのメッセージと同じく Inbox の下書きになるようにしました。承認、却下、再生成、編集ができ、どの操作もリードの状態を更新して、招待をシーケンサーのキューに戻します。"
+    },
+    {
+      "type": "paragraph",
+      "text": "本当の仕事は端のケースにありました。シーケンスのステップには抜け方がいくつもあります。実装の指針にしたのは、どの抜け方でも Inbox に孤立した下書きを残さないことです。もう送られることのない招待のために、承認待ちの文章が残り続ける状態です。孤立した下書きは下書きがないよりも悪い。ユーザーにキューを信用しないことを教えてしまうからです。"
+    },
+    {
+      "type": "heading",
+      "text": "「Career Break」が意味するもの",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "これはいちばん学びの多いバグでした。LinkedIn は「Career Break」「Self-employed」「Open to Work」を会社名の欄に保存します。AI はその欄を受け取って会社名として扱い、そのとおりに文章を書いていました。"
+    },
+    {
+      "type": "paragraph",
+      "text": "被害は最初のメッセージで終わりませんでした。リードが返信で訂正すると、返信分類器がその会話を「人違い」と判定していたのです。入口で読み違えたデータが、システムの別の場所で誤った判断に変わっていました。"
+    },
+    {
+      "type": "paragraph",
+      "text": "PR #1181 で、キャリアステータスの純粋なカタログを作りました。効いたのは 3 つの判断です。"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**検出はラベル全体で一致させる。** 名前がステータスに似ているだけの会社を取り違えません。",
+        "**すべてのプロンプトで同じ説明文を使う。** プロンプトごとに状況の説明を即興で書くのではなく、カタログが文言を提供し、モデルはどこでも同じ意味を受け取ります。",
+        "**新しいステータスはカタログの 1 行。** プロンプトにも分類器にも手を入れません。"
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch: a pure catalog, matched on the whole label\nconst CAREER_STATUSES = [\n  { label: \"career break\", description: \"is currently on a career break\" },\n  { label: \"self-employed\", description: \"works independently\" },\n  { label: \"open to work\", description: \"is looking for a new role\" },\n] as const\n\nexport function detectCareerStatus(company: string) {\n  const normalized = company.trim().toLowerCase()\n  return CAREER_STATUSES.find((s) => s.label === normalized) ?? null\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "ここから得た教訓はこうです。ハルシネーションに見えるものの多くは、自信満々に渡された誤ったコンテキストです。モデルはデータが示すとおりに動いただけでした。直すべきはプロンプトの書き方ではなく、データが何を意味するかをプロンプトに伝えることでした。"
+    },
+    {
+      "type": "heading",
+      "text": "前回の会話を覚えたうえでの再アプローチ",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "PR #1193 では、同じアカウントがすでに接触した人にもう一度連絡するオプションを、キャンペーン単位で追加しました。記憶のない再アプローチは気まずいものです。すでに顧客と話したことのある相手に、AI が初対面のように自己紹介してしまいます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "そこで、最初に生成されるメッセージには前回の会話をプロンプトに含めます。ここでタイトルにある問題が出てきます。その会話にはリードが書いたテキストが含まれています。外部入力です。そのままプロンプトに入れれば、一度でもメッセージに返信したことのある人なら誰でも、顧客の名前で文章を書くモデルに指示を与える手段を手にすることになります。"
+    },
+    {
+      "type": "paragraph",
+      "text": "だから会話は、囲いをつけてサニタイズしたブロックとして渡します。"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**1 行にまとめる。** プロンプトの構造をまねる改行を残しません。",
+        "**マーカーを除去する。** テキストがブロックを閉じて外に出られないようにします。",
+        "**長さに上限を設ける。**",
+        "**リンクを含めない。**"
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nexport function fencePreviousConversation(text: string, maxChars: number) {\n  const body = text\n    .replace(/<\\/?previous_conversation>/gi, \"\") // markers can't close the fence\n    .replace(/https?:\\/\\/\\S+/gi, \"\") // no links\n    .replace(/\\s+/g, \" \") // a single line\n    .trim()\n    .slice(0, maxChars) // length limit\n\n  return `<previous_conversation>${body}</previous_conversation>`\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "これはプロンプトインジェクションを緩和するもので、なくすものではありません。モデルは相変わらずテキストを読みます。変わるのは、それが区切られたデータとして届き、指示の形をとれず、多くを運ぶ余地もないという点です。"
+    },
+    {
+      "type": "paragraph",
+      "text": "この機能のもう半分は、話したくない人を尊重することです。オプトアウトは引き続き有効です。リードが配信停止を求めた場合、攻撃的だった場合、あるいは人間の担当者が対応している場合、ロックは外れません。再アプローチはキャンペーンのオプションであって、「いいえ」をかわす手段ではありません。"
+    },
+    {
+      "type": "heading",
+      "text": "小さな判断も同じ考え方で",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "小さめの取り組みも同じ考え方に沿っています。"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**軽量な分類器でリスケジュールを扱う。** Haiku の分類器がリスケジュールの依頼を検出し、確信度が高いときだけ動きます（#1129）。迷ったら何もしない。それがいちばん安い間違いです。",
+        "**AI は求められたときだけ、コストを明示して。** AI による再ランキングはオンデマンドで動き、ボタンにコストが書かれています。「AI で評価 · 5 クレジット」。デフォルトのプレビューは AI を使わずインデックスで表示します（#1108）。",
+        "**固定の「ポルトガル語」ではなく、ユーザーの言語を。** 本文に「ポルトガル語」と書き込まれていたプロンプトが、ユーザーの言語を受け取るようになりました（#1120、#1112）。"
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "ビジネスルールはプロンプトの外に置く",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "4 つの話を並べると、同じパターンが見えてきます。ビジネスルールは `detectCareerStatus` のような純粋でテスト済みの関数に置き、プロンプトに散らばらせない。プロンプトはルールを使う側であって、ルールを定義する場所ではありません。こうすることで、ルールをほかのコードと同じように Vitest でテストでき、モデルを呼ぶ必要もありません。"
+    },
+    {
+      "type": "paragraph",
+      "text": "ドキュメントも一緒に動きます。ビジネスルールのドキュメントは 38 本あり、変更と同じ PR で更新しています。その一部はカスタマーサポート用アシスタントのナレッジベースの元になっているので、そこで古くなったルールは単なる古いドキュメントでは済みません。顧客への誤った回答になってしまいます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "AI が誰かの名前で書くとき、モデルの呼び出しは小さな部分にすぎません。仕事の本体は、AI に何を知らせるか、送信前に誰がレビューするか、外から来たものを従わずに読ませるにはどうするか、そして顧客ごとにいくらかかるかを決めることです。エンジニアリングはそこにあります。"
+    }
+  ],
+  "blocks_fr": [
+    {
+      "type": "paragraph",
+      "text": "Chez Chattie, je travaille sur un produit qui écrit des messages au nom d'autres personnes. C'est un SaaS B2B de prospection sur LinkedIn avec IA, un « SDR IA » : le compte connecte son profil, monte une campagne, et l'IA rédige les invitations, les premiers messages et les relances qui partent sous le nom du client."
+    },
+    {
+      "type": "paragraph",
+      "text": "L'échelle donne la mesure de ce que ça pèse. Sur les 30 derniers jours (au 02/12/2026), ce sont 85 000 messages envoyés, dont 91 % écrits par l'IA, pour plus de 200 entreprises clientes payantes et 2 500 workspaces actifs. Chacun de ces messages arrive dans une vraie boîte de réception, signé par une vraie personne qui, souvent, ne l'a pas lu avant son envoi."
+    },
+    {
+      "type": "paragraph",
+      "text": "La stack est celle qu'on imagine : Next.js 16, React 19, TypeScript, Postgres sur Supabase avec Drizzle, le Vercel AI SDK avec Claude, et Vitest. Et l'appel au modèle, honnêtement, c'est la partie facile. Quelques lignes. Ce qui demande du travail, c'est tout ce qu'il y a autour."
+    },
+    {
+      "type": "paragraph",
+      "text": "Cet article rassemble quatre livraisons récentes qui montrent ce « autour ». Chacune s'attaque à un problème différent :"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Coût :** savoir combien d'IA consomme chaque client.",
+        "**Relecture humaine :** laisser une personne valider avant l'envoi.",
+        "**Contexte :** donner au modèle le bon sens d'une donnée ambiguë.",
+        "**Entrée externe :** traiter ce qui vient de l'extérieur comme une donnée, pas comme une instruction."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "Le coût de l'IA par client",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Je commence par le moins glamour. Quand je me suis penché sur la consommation d'IA, la plupart des appels au modèle enregistraient la consommation sans dire à quel compte elle appartenait. On savait combien on dépensait au total. On ne savait pas qui dépensait."
+    },
+    {
+      "type": "paragraph",
+      "text": "Dans un produit où l'IA écrit 91 % des messages, c'est un angle mort pour le business. Offres, prix et limites dépendent de savoir si l'usage est réparti ou concentré sur quelques comptes. Sans attribution, cette discussion se fait au doigt mouillé."
+    },
+    {
+      "type": "paragraph",
+      "text": "Dans la PR #1141, l'attribution est devenue obligatoire sur chaque appel d'IA : chaque appel déclare sa feature et son compte. La partie que je préfère, c'est celle qui empêche la régression. Un test structurel parcourt les appels et fait échouer la PR s'il en trouve un sans feature ou sans compte. Personne n'a besoin d'y penser en review."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nimport { describe, it, expect } from \"vitest\"\nimport { findAiCalls } from \"./test-utils/ai-calls\"\n\ndescribe(\"AI cost attribution\", () => {\n  it(\"every AI call declares a feature and an account\", () => {\n    const unattributed = findAiCalls(\"src\")\n      .filter((call) => !call.feature || !call.accountId)\n      .map((call) => `${call.file}:${call.line}`)\n\n    expect(unattributed).toEqual([])\n  })\n})"
+    },
+    {
+      "type": "paragraph",
+      "text": "L'attribution voyage dans des headers internes, et ces headers sont retirés avant que la requête n'atteigne le fournisseur. L'identifiant de compte est notre métadonnée ; celui qui sert le modèle n'en a pas besoin."
+    },
+    {
+      "type": "paragraph",
+      "text": "Par-dessus, un rapport interne : les top-N comptes par coût en USD et par tokens, ventilés par feature. Il s'adresse à l'équipe business, pas à l'ingénierie. Avec lui, on suit mois après mois qui sont les gros consommateurs et de quelle partie du produit vient leur consommation."
+    },
+    {
+      "type": "heading",
+      "text": "La relecture humaine de la note d'invitation",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Le produit a un mode copilote : l'IA écrit, la personne relit, et seulement ensuite le message part. Les messages passaient par ce circuit. La note de l'invitation de connexion, non. En mode copilote, elle était générée par l'IA et envoyée sans relecture, exactement l'inverse de ce qu'attend quelqu'un qui choisit le copilote."
+    },
+    {
+      "type": "paragraph",
+      "text": "Dans la PR #1164, la note est devenue un brouillon dans l'Inbox, comme les autres messages. La personne peut l'approuver, la rejeter, la régénérer ou la modifier, et chacune de ces actions change l'état du lead et remet l'invitation dans la file du séquenceur."
+    },
+    {
+      "type": "paragraph",
+      "text": "Le vrai travail était dans les cas limites. Une étape de séquence a plusieurs sorties, et la règle qui a guidé l'implémentation, c'est qu'aucune ne laisse de brouillon orphelin dans l'Inbox : un texte en attente de validation pour une invitation qui ne partira jamais. Un brouillon orphelin est pire que pas de brouillon du tout, parce qu'il apprend à l'utilisateur à ne pas faire confiance à la file."
+    },
+    {
+      "type": "heading",
+      "text": "Ce que « Career Break » veut dire",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "C'est le bug le plus instructif. LinkedIn stocke « Career Break », « Self-employed » et « Open to Work » dans le champ entreprise. L'IA recevait ce champ, le traitait comme un nom d'entreprise et écrivait en conséquence."
+    },
+    {
+      "type": "paragraph",
+      "text": "Les dégâts ne s'arrêtaient pas au premier message. Quand le lead répondait pour corriger, le classifieur de réponses marquait la conversation comme « mauvaise personne ». Une donnée mal lue à l'entrée devenait une mauvaise décision plus loin, dans une autre partie du système."
+    },
+    {
+      "type": "paragraph",
+      "text": "Dans la PR #1181, j'ai créé un catalogue pur de statuts de carrière. Trois décisions ont fait la différence :"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**La détection compare le libellé entier.** Une entreprise dont le nom ressemble à l'un de ces statuts n'est pas confondue avec lui.",
+        "**Tous les prompts utilisent la même phrase descriptive.** Au lieu que chaque prompt improvise sa façon d'expliquer la situation, le catalogue fournit la phrase, et le modèle reçoit le même sens partout.",
+        "**Un nouveau statut, c'est une ligne dans le catalogue.** Sans toucher ni aux prompts ni au classifieur."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch: a pure catalog, matched on the whole label\nconst CAREER_STATUSES = [\n  { label: \"career break\", description: \"is currently on a career break\" },\n  { label: \"self-employed\", description: \"works independently\" },\n  { label: \"open to work\", description: \"is looking for a new role\" },\n] as const\n\nexport function detectCareerStatus(company: string) {\n  const normalized = company.trim().toLowerCase()\n  return CAREER_STATUSES.find((s) => s.label === normalized) ?? null\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "La leçon que j'en tire : une bonne partie de ce qui ressemble à une hallucination, c'est un mauvais contexte livré avec assurance. Le modèle a fait exactement ce que la donnée suggérait. La correction n'a pas consisté à réécrire le prompt, mais à lui dire ce que la donnée signifie."
+    },
+    {
+      "type": "heading",
+      "text": "Recontacter en se souvenant de la conversation précédente",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "La PR #1193 a ajouté une option, par campagne, pour reparler aux personnes que le même compte avait déjà approchées. Un recontact sans mémoire est gênant : l'IA se présenterait comme si c'était la première fois à quelqu'un qui a déjà échangé avec le client."
+    },
+    {
+      "type": "paragraph",
+      "text": "Le premier message généré reçoit donc la conversation précédente dans le prompt. Et c'est là qu'apparaît le problème du titre : cette conversation contient du texte écrit par le lead. C'est une entrée externe. Si elle entre brute dans le prompt, n'importe qui ayant un jour répondu à un message obtient un moyen de donner des instructions au modèle qui écrit au nom du client."
+    },
+    {
+      "type": "paragraph",
+      "text": "C'est pourquoi la conversation entre sous forme de bloc délimité et assaini :"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Une seule ligne**, sans retours à la ligne qui imiteraient la structure du prompt.",
+        "**Marqueurs supprimés**, pour que le texte ne puisse pas fermer le bloc et s'en échapper.",
+        "**Une limite de longueur.**",
+        "**Pas de liens.**"
+      ]
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "code": "// Illustrative sketch of the idea, not production code\nexport function fencePreviousConversation(text: string, maxChars: number) {\n  const body = text\n    .replace(/<\\/?previous_conversation>/gi, \"\") // markers can't close the fence\n    .replace(/https?:\\/\\/\\S+/gi, \"\") // no links\n    .replace(/\\s+/g, \" \") // a single line\n    .trim()\n    .slice(0, maxChars) // length limit\n\n  return `<previous_conversation>${body}</previous_conversation>`\n}"
+    },
+    {
+      "type": "paragraph",
+      "text": "Cela atténue le prompt injection, sans l'éliminer. Le modèle lit toujours le texte. Ce qui change, c'est qu'il arrive comme une donnée délimitée, sans la forme d'une instruction et sans la place d'en transporter beaucoup."
+    },
+    {
+      "type": "paragraph",
+      "text": "L'autre moitié de la fonctionnalité, c'est respecter ceux qui ne veulent pas parler. L'opt-out reste valable : le verrou est maintenu si le lead a demandé à ne plus être contacté, s'il a été injurieux ou s'il est pris en charge par un agent humain. Le recontact est une option de campagne, pas un moyen de contourner un non."
+    },
+    {
+      "type": "heading",
+      "text": "De plus petites décisions, même logique",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Quelques livraisons plus modestes suivent le même raisonnement :"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**La reprogrammation avec un classifieur léger.** Un classifieur basé sur Haiku détecte les demandes de reprogrammation et n'agit qu'avec une confiance élevée (#1129). Dans le doute, il ne fait rien, ce qui est l'erreur la moins coûteuse.",
+        "**L'IA seulement sur demande, avec un coût explicite.** Le re-ranking par IA tourne à la demande, avec le coût écrit sur le bouton : « Évaluer avec l'IA · 5 crédits ». L'aperçu par défaut utilise l'index, sans IA (#1108).",
+        "**La langue de l'utilisateur, pas « portugais » en dur.** Les prompts où « portugais » était écrit en toutes lettres reçoivent désormais la langue de l'utilisateur (#1120, #1112)."
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "La règle métier vit hors du prompt",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "En regardant les quatre histoires ensemble, le motif se répète : la règle métier vit dans des fonctions pures et testées, comme `detectCareerStatus`, et non éparpillée dans les prompts. Le prompt consomme la règle ; ce n'est pas là qu'elle est définie. La règle devient ainsi testable avec Vitest comme n'importe quel autre code, sans appeler le moindre modèle."
+    },
+    {
+      "type": "paragraph",
+      "text": "Et la documentation suit. Il y a 38 documents de règles métier, mis à jour dans la même PR que le changement. Certains alimentent la base de connaissances de l'assistant du support client : une règle obsolète là-dedans n'est pas qu'une documentation périmée, elle devient une mauvaise réponse donnée à un client."
+    },
+    {
+      "type": "paragraph",
+      "text": "Quand l'IA écrit au nom de quelqu'un, l'appel au modèle est le petit morceau. Le travail, c'est de décider ce qu'elle sait, qui relit avant l'envoi, ce qui vient de l'extérieur et peut être lu sans être obéi, et combien coûte chaque client. C'est là qu'est l'ingénierie."
+    }
+  ]
+}

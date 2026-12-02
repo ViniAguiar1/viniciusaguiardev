@@ -12,6 +12,8 @@ export type Skill = {
   repo: string
   /** Zip para upload no claude.ai / Desktop, anexado a cada release. */
   zip: string
+  /** Uma linha para a listagem em /skills. */
+  tagline: LocalizedString
   summary: LocalizedString
   /** O que a skill faz o agente fazer, em passos curtos. */
   does: LocalizedString[]
@@ -30,6 +32,7 @@ export const skills: Skill[] = [
     name: "agent-evals",
     repo: "https://github.com/ViniAguiar1/agent-evals",
     zip: "https://github.com/ViniAguiar1/agent-evals/releases/latest/download/agent-evals.zip",
+    tagline: { pt: "Evals para qualquer app com LLM: cenários, checagens, juiz e custo por resposta", en: "Evals for any LLM app: scenarios, checks, a judge and cost per response", es: "Evals para cualquier app con LLM: escenarios, chequeos, juez y costo por respuesta", jp: "あらゆるLLMアプリの評価：シナリオ、チェック、ジャッジ、1回答あたりのコスト", fr: "Des evals pour toute app LLM : scénarios, contrôles, juge et coût par réponse" },
     summary: {
       pt: "Monta evals para qualquer app com LLM (chat, agente com ferramentas, RAG, classificador, extração, geração) ligados ao código real do app. Checagens determinísticas primeiro, juiz LLM calibrado só onde precisa de leitura, e todo relatório traz aprovação, latência e custo por resposta.",
       en: "Builds evals for any LLM app (chat, tool-using agent, RAG, classifier, extraction, generation) wired to the app's real code path. Deterministic checks first, a calibrated LLM judge only where reading is needed, and every report states pass rate, latency and cost per response.",
@@ -64,6 +67,7 @@ export const skills: Skill[] = [
     name: "ai-unit-economics",
     repo: "https://github.com/ViniAguiar1/ai-unit-economics",
     zip: "https://github.com/ViniAguiar1/ai-unit-economics/releases/latest/download/ai-unit-economics.zip",
+    tagline: { pt: "Quanto cada feature de IA custa por cliente, e se o preço do plano cobre", en: "What each AI feature costs per customer, and whether the plan price covers it", es: "Cuánto cuesta cada feature de IA por cliente, y si el precio del plan lo cubre", jp: "AI機能ごとの顧客あたりコストと、プラン料金で賄えているか", fr: "Ce que coûte chaque fonctionnalité IA par client, et si le prix du plan le couvre" },
     summary: {
       pt: "Descobre quanto cada feature de IA custa por cliente e se o preço cobre. Acha toda chamada paga no código (texto, imagem, áudio, embeddings, HTTP direto), mede o uso real só com leitura, precifica com tabela datada e compara com o preço do plano de cada cliente. No fim, ordena o que cortar, e cada corte passa por um eval antes.",
       en: "Finds what each AI feature costs per customer and whether the price covers it. It locates every paid call in the code (text, images, audio, embeddings, raw HTTP), measures real usage read-only, prices it with a dated table and compares it with each customer's plan price. Then it ranks what to cut, each cut gated by an eval.",
@@ -93,3 +97,7 @@ export const skills: Skill[] = [
     stack: ["Agent Skills", "Claude", "TypeScript", "Python", "Postgres"],
   },
 ]
+
+export function getSkill(slug: string): Skill | undefined {
+  return skills.find((s) => s.slug === slug)
+}

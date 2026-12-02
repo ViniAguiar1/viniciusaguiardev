@@ -148,7 +148,7 @@ export default async function AgentEvalsPage() {
               <Link href={localePath(locale, "/posts/evals-for-any-llm-app")} className="text-mu underline-offset-4 hover:text-fg hover:underline">
                 {t(locale, { pt: "Post: como funciona", en: "Post: how it works", es: "Post: cómo funciona", jp: "記事：仕組み", fr: "Article : comment ça marche" })}
               </Link>
-              <Link href={localePath(locale, "/skills")} className="text-mu underline-offset-4 hover:text-fg hover:underline">
+              <Link href={localePath(locale, "/skills/agent-evals")} className="text-mu underline-offset-4 hover:text-fg hover:underline">
                 {t(locale, { pt: "Outras formas de instalar", en: "Other ways to install", es: "Otras formas de instalar", jp: "その他のインストール方法", fr: "Autres façons d'installer" })}
               </Link>
             </div>

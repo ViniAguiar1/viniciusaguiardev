@@ -1,7 +1,8 @@
 import Link from "next/link"
-import { ArrowUpRight, Check, Download } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { getLocale, t } from "@repo/i18n/server"
 import { buildAlternates, localePath } from "@repo/i18n"
+import { SectionEyebrow } from "@repo/ui/components/section-eyebrow"
 import { FadeIn } from "@/components/fade-in"
 import { CopyCommand } from "@/components/copy-command"
 import { SKILLS_MARKETPLACE, skills } from "@/data/skills"
@@ -23,13 +24,12 @@ export async function generateMetadata() {
 
 export default async function SkillsPage() {
   const locale = await getLocale()
-  const copyLabel = t(locale, { pt: "Copiar", en: "Copy", es: "Copiar", jp: "コピー", fr: "Copier" })
-  const copiedLabel = t(locale, { pt: "Copiado", en: "Copied", es: "Copiado", jp: "コピーしました", fr: "Copié" })
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-12">
+    <div className="mx-auto w-full max-w-5xl px-4 py-12">
       <FadeIn>
-        <header className="mb-12">
+        <header className="mb-10">
+          <SectionEyebrow index="01">Skills</SectionEyebrow>
           <h1 className="font-serif font-normal leading-[1.02] tracking-[-0.01em] text-fg [font-size:clamp(2.25rem,4.4vw,3.5rem)]">Skills</h1>
           <p className="mt-3 max-w-2xl leading-relaxed text-mu">
             {t(locale, {
@@ -43,98 +43,51 @@ export default async function SkillsPage() {
         </header>
       </FadeIn>
 
-      <div className="space-y-6">
-        {skills.map((s, i) => (
-          <FadeIn key={s.slug} delay={60 + i * 40}>
-            <article className="rounded-2xl border border-line bg-card p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="font-mono text-lg font-semibold tracking-tight text-fg">{s.name}</h2>
-                <a href={s.repo} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-mu transition hover:text-fg">
-                  GitHub <ArrowUpRight className="size-3.5" />
-                </a>
-              </div>
-              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-fg">{s.summary[locale]}</p>
+      <FadeIn delay={60}>
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+          {skills.map((s) => {
+            const lead = s.proof[0]
+            return (
+              <li key={s.slug}>
+                <Link
+                  href={localePath(locale, `/skills/${s.slug}`)}
+                  className="group grid items-center gap-2 p-4 transition-colors hover:bg-canvas sm:grid-cols-[14rem_1fr_11rem_1rem] sm:gap-6 sm:p-5"
+                >
+                  <span className="font-mono text-sm font-semibold text-fg">{s.name}</span>
+                  <span className="text-sm leading-relaxed text-mu">{s.tagline[locale]}</span>
+                  <span className="text-xs leading-snug text-mu sm:text-right">
+                    <span className="block text-base font-semibold tabular-nums text-fg">{lead.value}</span>
+                    {lead.label[locale]}
+                  </span>
+                  <ChevronRight className="hidden size-4 text-mu transition group-hover:translate-x-0.5 group-hover:text-fg sm:block" />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </FadeIn>
 
-              <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-                {s.does.map((d) => (
-                  <li key={d.pt} className="flex gap-2 text-sm leading-snug text-mu">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-fg" />
-                    {d[locale]}
-                  </li>
-                ))}
-              </ul>
-
-              <dl className="mt-6 grid grid-cols-3 gap-3">
-                {s.proof.map((p) => (
-                  <div key={p.label.pt} className="rounded-xl border border-line bg-canvas p-3">
-                    <dt className="sr-only">{p.label[locale]}</dt>
-                    <dd className="text-xl font-semibold tracking-tight tabular-nums text-fg">{p.value}</dd>
-                    <dd className="mt-0.5 text-xs leading-snug text-mu">{p.label[locale]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-3 text-xs leading-relaxed text-mu">{s.proofNote[locale]}</p>
-
-              <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-                <div>
-                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-mu">Claude Code</p>
-                  <CopyCommand
-                    command={`/plugin marketplace add ${SKILLS_MARKETPLACE.repo}\n/plugin install ${s.slug}@${SKILLS_MARKETPLACE.name}`}
-                    copyLabel={copyLabel}
-                    copiedLabel={copiedLabel}
-                  />
-                  <p className="mt-2 text-xs leading-relaxed text-mu">
-                    {t(locale, {
-                      pt: "Dentro de uma conversa. O marketplace é adicionado uma vez e as próximas skills aparecem em /plugin. Para atualizar: /plugin marketplace update.",
-                      en: "Inside a session. Add the marketplace once and new skills show up in /plugin. To update: /plugin marketplace update.",
-                      es: "Dentro de una conversación. El marketplace se agrega una vez y las próximas skills aparecen en /plugin. Para actualizar: /plugin marketplace update.",
-                      jp: "セッション内で実行。マーケットプレイスは一度追加すれば、新しいスキルが/pluginに表示される。更新は /plugin marketplace update。",
-                      fr: "Dans une session. Le marketplace s'ajoute une fois et les nouvelles skills apparaissent dans /plugin. Pour mettre à jour : /plugin marketplace update.",
-                    })}
-                  </p>
-                </div>
-                <div>
-                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-mu">claude.ai · Claude Desktop</p>
-                  <a
-                    href={s.zip}
-                    className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium text-fg transition hover:bg-canvas"
-                  >
-                    <Download className="size-3.5" />
-                    {`${s.slug}.zip`}
-                  </a>
-                  <p className="mt-2 text-xs leading-relaxed text-mu">
-                    {t(locale, {
-                      pt: `Envie o zip nas configurações de skills, ou adicione o marketplace ${SKILLS_MARKETPLACE.repo} em Customize › Plugins.`,
-                      en: `Upload the zip in your skills settings, or add the marketplace ${SKILLS_MARKETPLACE.repo} under Customize › Plugins.`,
-                      es: `Sube el zip en la configuración de skills, o agrega el marketplace ${SKILLS_MARKETPLACE.repo} en Customize › Plugins.`,
-                      jp: `スキル設定でzipをアップロードするか、Customize › Plugins でマーケットプレイス ${SKILLS_MARKETPLACE.repo} を追加する。`,
-                      fr: `Importez le zip dans les réglages des skills, ou ajoutez le marketplace ${SKILLS_MARKETPLACE.repo} dans Customize › Plugins.`,
-                    })}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                {s.post && (
-                  <Link href={localePath(locale, s.post)} className="font-medium text-fg underline-offset-4 hover:underline">
-                    {t(locale, { pt: "Post: como funciona", en: "Post: how it works", es: "Post: cómo funciona", jp: "記事：仕組み", fr: "Article : comment ça marche" })}
-                  </Link>
-                )}
-                {s.related && (
-                  <Link href={localePath(locale, s.related.href)} className="text-mu underline-offset-4 hover:text-fg hover:underline">
-                    {s.related.label[locale]}
-                  </Link>
-                )}
-                <span className="ml-auto flex flex-wrap gap-1.5">
-                  {s.stack.map((tech) => (
-                    <span key={tech} className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-mu">{tech}</span>
-                  ))}
-                </span>
-              </div>
-            </article>
-          </FadeIn>
-        ))}
-      </div>
+      <FadeIn delay={120}>
+        <section className="mt-12 max-w-2xl">
+          <h2 className="mb-2 text-sm font-medium text-fg">
+            {t(locale, { pt: "Instalar todas no Claude Code", en: "Install them all in Claude Code", es: "Instalar todas en Claude Code", jp: "Claude Codeにまとめてインストール", fr: "Tout installer dans Claude Code" })}
+          </h2>
+          <p className="mb-3 text-sm leading-relaxed text-mu">
+            {t(locale, {
+              pt: "Adicione o marketplace uma vez e instale cada skill pelo /plugin. As próximas aparecem lá sozinhas.",
+              en: "Add the marketplace once and install each skill from /plugin. New ones show up there on their own.",
+              es: "Agrega el marketplace una vez e instala cada skill desde /plugin. Las próximas aparecen ahí solas.",
+              jp: "マーケットプレイスを一度追加すれば、/pluginから各スキルをインストールできる。新しいスキルも自動で表示される。",
+              fr: "Ajoutez le marketplace une fois et installez chaque skill depuis /plugin. Les nouvelles y apparaissent d'elles-mêmes.",
+            })}
+          </p>
+          <CopyCommand
+            command={`/plugin marketplace add ${SKILLS_MARKETPLACE.repo}`}
+            copyLabel={t(locale, { pt: "Copiar", en: "Copy", es: "Copiar", jp: "コピー", fr: "Copier" })}
+            copiedLabel={t(locale, { pt: "Copiado", en: "Copied", es: "Copiado", jp: "コピーしました", fr: "Copié" })}
+          />
+        </section>
+      </FadeIn>
     </div>
   )
 }

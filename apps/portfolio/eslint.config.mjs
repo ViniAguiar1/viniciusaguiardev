@@ -1,3 +1,4 @@
 import { createConfig } from "@repo/config/eslint"
 
-export default createConfig()
+// lib/generated: client do Prisma, gerado no install.
+export default createConfig(["lib/generated/**"])

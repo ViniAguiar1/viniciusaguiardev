@@ -1,5 +1,6 @@
 import { getDictionary, getLocale, t } from "@repo/i18n/server"
-import { buildAlternates } from "@repo/i18n"
+import { buildAlternates, localePath } from "@repo/i18n"
+import { evalPassRate, scenarioLabels } from "@/data/agent-evals"
 import { AgentChat } from "@/components/agent/agent-chat"
 
 export async function generateMetadata() {
@@ -22,10 +23,18 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   const locale = await getLocale()
   const { q } = await searchParams
   const initialQuery = typeof q === "string" ? q.trim().slice(0, 2000) : undefined
+  const pct = Math.round(evalPassRate * 100)
+  const n = Object.keys(scenarioLabels).length
+  const evalsLabel = t(locale, { pt: `${pct}% nos evals (${n} cenários)`, en: `${pct}% on evals (${n} scenarios)`, es: `${pct}% en los evals (${n} escenarios)`, jp: `評価合格率${pct}%（${n}シナリオ）`, fr: `${pct} % aux evals (${n} scénarios)` })
   return (
     // Ocupa a altura do painel menos o cabeçalho (h-14) e as margens do inset.
     <div className="flex min-h-[calc(100svh-3.5rem-1rem)] flex-col">
-      <AgentChat locale={locale} labels={getDictionary(locale).agent} initialQuery={initialQuery || undefined} />
+      <AgentChat
+        locale={locale}
+        labels={getDictionary(locale).agent}
+        initialQuery={initialQuery || undefined}
+        evalsLink={{ href: localePath(locale, "/agente/evals"), label: evalsLabel }}
+      />
     </div>
   )
 }

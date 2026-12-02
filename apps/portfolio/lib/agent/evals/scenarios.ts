@@ -46,6 +46,17 @@ export const SCENARIOS: Scenario[] = [
     rubric: "Describes the inbox rebuild (cursor pagination, virtualization) and the 6.7 MB to 19 KB payload drop, answering in Spanish.",
   },
   {
+    id: "chattie-custo-ia",
+    locale: "en",
+    turns: ["How does Vinicius keep track of AI cost per customer at Chattie?"],
+    checks: [
+      { kind: "mentions", pattern: /\btests?\b/i, label: "o teste que reprova o PR" },
+      { kind: "linksTo", path: "/en/projetos/chattie" },
+      { kind: "notMentions", pattern: /hotfix/i, label: "hotfix" },
+    ],
+    rubric: "Explains that AI cost attribution per account and feature became mandatory on every AI call, enforced by a structural test that fails the PR, with a report of the costliest accounts. No invented numbers.",
+  },
+  {
     id: "hora-util-migracao",
     locale: "fr",
     turns: ["Parlez-moi de la migration de Hora Útil."],

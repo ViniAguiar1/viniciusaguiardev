@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { LOCALES } from "@repo/i18n"
 import { costUSD, internalLinks, linksGrounded, runCheck, type Transcript } from "./grade"
 import { SCENARIOS } from "./scenarios"
+import { evalCategories, scenarioLabels } from "@/data/agent-evals"
 
 const t = (text: string, extra: Partial<Transcript> = {}): Transcript => ({ text, tools: [], sources: [], ...extra })
 
@@ -49,5 +50,13 @@ describe("cenários", () => {
   it("linksTo aponta para o locale do cenário", () => {
     for (const s of SCENARIOS)
       for (const c of s.checks) if (c.kind === "linksTo") expect(c.path.startsWith(`/${s.locale}/`), s.id).toBe(true)
+  })
+})
+
+describe("página /agente/evals", () => {
+  it("todo cenário tem rótulo publicado, e todo rótulo é de um cenário que existe", () => {
+    expect(Object.keys(scenarioLabels).sort()).toEqual(SCENARIOS.map((s) => s.id).sort())
+    const cats = evalCategories.map((c) => c.key)
+    for (const [id, l] of Object.entries(scenarioLabels)) expect(cats, id).toContain(l.category)
   })
 })

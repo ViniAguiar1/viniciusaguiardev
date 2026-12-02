@@ -43,6 +43,21 @@ describe("buildCorpus", () => {
   })
 })
 
+describe("case da Vox", () => {
+  it("entra no corpus em todo locale, uma seção por trecho, apontando para a página", () => {
+    for (const locale of LOCALES) {
+      const doc = corpus.find((d) => d.sourceType === "page" && d.slug === "case-vox-pet-digital" && d.locale === locale)
+      expect(doc, locale).toBeDefined()
+      expect(doc!.url).toBe(`/${locale}/projetos/vox-pet-digital`)
+      expect(doc!.chunks.length).toBeGreaterThanOrEqual(8)
+      for (const chunk of doc!.chunks) {
+        expect(chunk.content.startsWith(doc!.title)).toBe(true)
+        expect(chunk.content.length).toBeLessThanOrEqual(MAX_CHUNK_CHARS)
+      }
+    }
+  })
+})
+
 describe("chunkPost", () => {
   const base: Post = { slug: "x", title: "Título", description: "Resumo", date: "", publishedAt: "", cover: false }
 

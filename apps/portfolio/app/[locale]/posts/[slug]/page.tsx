@@ -92,7 +92,7 @@ export default async function PostPage({ params }: PageProps) {
         </span>
       ) : null}
 
-      <h1 className="text-[clamp(1.875rem,3.6vw,3rem)] font-medium leading-[1.05] tracking-[-0.025em] mb-3 break-words text-fg">
+      <h1 className="font-serif font-normal text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.02] tracking-[-0.01em] mb-3 break-words text-fg">
         {post.title}
       </h1>
       <p className="text-xs font-mono uppercase tracking-[0.16em] text-mu mb-10">
@@ -128,7 +128,7 @@ export default async function PostPage({ params }: PageProps) {
                       alt={block.alt || "Imagem do post"}
                       width={block.width || 1200}
                       height={block.height || 675}
-                      className="border border-line w-full h-auto"
+                      className="rounded-xl border border-line w-full h-auto"
                     />
                     {block.alt ? (
                       <span className="text-xs text-mu">{block.alt}</span>

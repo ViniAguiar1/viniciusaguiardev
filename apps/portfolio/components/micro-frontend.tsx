@@ -71,7 +71,7 @@ export function MicroFrontend({ src, tag, locale }: Props) {
   return (
     <div ref={wrapperRef} className="not-prose">
       <Toaster position="top-right" offset={{ right: 88 }} />
-      <div className="min-h-[320px] border border-line">
+      <div className="rounded-xl min-h-[320px] border border-line">
         {status === "ready" ? (
           createElement(tag, { ref: elementRef, locale, theme })
         ) : (

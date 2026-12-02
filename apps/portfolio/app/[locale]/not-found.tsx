@@ -75,13 +75,13 @@ export default async function NotFound() {
         </Link>
         <Link
           href={localePath(locale, "/projetos")}
-          className="px-5 py-2.5 text-sm font-medium border border-line hover:bg-muted transition"
+          className="rounded-full px-5 py-2.5 text-sm font-medium border border-line hover:bg-muted transition"
         >
           {t(locale, { pt: "Ver projetos", en: "See projects", es: "Ver proyectos", jp: "プロジェクトを見る", fr: "Voir les projets" })}
         </Link>
         <Link
           href={localePath(locale, "/engenharia")}
-          className="px-5 py-2.5 text-sm font-medium border border-line hover:bg-muted transition"
+          className="rounded-full px-5 py-2.5 text-sm font-medium border border-line hover:bg-muted transition"
         >
           {t(locale, { pt: "Engenharia", en: "Engineering", es: "Ingeniería", jp: "エンジニアリング", fr: "Ingénierie" })}
         </Link>

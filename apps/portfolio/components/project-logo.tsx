@@ -28,7 +28,7 @@ export function ProjectLogo({
   return (
     <div
       className={cn(
-        "relative flex-shrink-0 border border-line bg-plate flex items-center justify-center overflow-hidden",
+        "relative flex-shrink-0 rounded-lg border border-line bg-plate flex items-center justify-center overflow-hidden",
         className,
       )}
       style={{ width: size, height: size }}

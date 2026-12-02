@@ -282,7 +282,7 @@ export default async function VoxPetPage() {
         {/* Header */}
         <FadeIn>
           <header className="mb-12">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg bg-surface border border-line px-2.5 py-1 mb-4">
+            <span className="rounded-md inline-flex items-center gap-1.5 text-xs font-medium text-fg bg-surface border border-line px-2.5 py-1 mb-4">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-fg opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-fg" />
@@ -292,7 +292,7 @@ export default async function VoxPetPage() {
 
             <div className="flex items-center gap-4 mb-4">
               <ProjectLogo src="/images/vox-pet-digital.webp" name="Vox Pet Digital" size={56} />
-              <h1 className="font-medium leading-[1.05] tracking-[-0.025em] text-fg [font-size:clamp(1.875rem,3.6vw,3rem)]">
+              <h1 className="font-serif font-normal leading-[1.02] tracking-[-0.01em] text-fg [font-size:clamp(2.25rem,4.4vw,3.5rem)]">
                 {c.title}
               </h1>
             </div>
@@ -327,7 +327,7 @@ export default async function VoxPetPage() {
               {c.challenges.map((challenge, i) => (
                 <div
                   key={i}
-                  className="border border-line bg-card p-5"
+                  className="rounded-xl border border-line bg-card p-5"
                 >
                   <div className="flex items-start gap-3">
                     <span className="flex-shrink-0 w-7 h-7 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center mt-0.5">
@@ -386,7 +386,7 @@ export default async function VoxPetPage() {
               {c.stackItems.map((tech) => (
                 <span
                   key={tech}
-                  className="px-3 py-1.5 text-xs font-medium border border-line bg-card"
+                  className="rounded-md px-3 py-1.5 text-xs font-medium border border-line bg-card"
                 >
                   {tech}
                 </span>
@@ -408,7 +408,7 @@ export default async function VoxPetPage() {
               href="https://voxpetdigital.com.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-2.5 text-sm font-medium border border-line hover:bg-muted transition text-center inline-flex items-center justify-center gap-2"
+              className="rounded-full px-5 py-2.5 text-sm font-medium border border-line hover:bg-muted transition text-center inline-flex items-center justify-center gap-2"
             >
               {c.visitCta}
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">

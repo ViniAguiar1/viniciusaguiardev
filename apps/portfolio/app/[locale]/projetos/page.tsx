@@ -26,7 +26,7 @@ export default async function ProjectsPage() {
           <SectionEyebrow index="01">
             {t(locale, { pt: "Projetos", en: "Projects", es: "Proyectos", jp: "プロジェクト", fr: "Projets" })}
           </SectionEyebrow>
-          <h1 className="font-medium leading-[1.05] tracking-[-0.025em] text-fg [font-size:clamp(1.875rem,3.6vw,3rem)]">
+          <h1 className="font-serif font-normal leading-[1.02] tracking-[-0.01em] text-fg [font-size:clamp(2.25rem,4.4vw,3.5rem)]">
             {dict.projects.title}
           </h1>
           <p className="text-mu mt-3 max-w-2xl leading-relaxed">

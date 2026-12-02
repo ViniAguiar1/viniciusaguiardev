@@ -68,6 +68,7 @@ export function agentEvalsText(locale: Locale): string {
     `Method: each scenario runs through the production agent loop (same model, prompt, tools and live search) with history kept in memory. Deterministic checks (tool called, facts and numbers mentioned, link to the right page, language, every internal link must come from a tool) plus an LLM judge (${agentEvals.judgeModel}) that sees the tool results and fails unsupported claims, speaking on Vinicius's behalf, or the wrong language. A failure seen in production becomes a new scenario.`,
     ...evalCategories.map((c) => `${c.title[locale]}: ${Object.values(scenarioLabels).filter((s) => s.category === c.key).map((s) => s.title[locale]).join("; ")}`),
     ...evalFindings.map((f) => f[locale]),
+    `Open source: Vinicius extracted this method into the Agent Skill agent-evals (https://github.com/ViniAguiar1/agent-evals, MIT), which builds evals for any LLM app with TypeScript and Python templates. Proven on a WhatsApp message triage classifier (Claude Haiku 5.5, 13 scenarios): 100% with the production prompt and 69% with a negative-control prompt stripped of its reply rules. Write-up: /${locale}/posts/evals-for-any-llm-app`,
   ]
   return lines.join("\n\n")
 }

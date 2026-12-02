@@ -23,6 +23,7 @@ export async function SiteShell({ zone, children }: { zone: Zone; children: Reac
     projetos: section("projetos", dict.nav.projects),
     engenharia: section("engenharia", dict.nav.engineering),
     posts: section("engenharia", dict.nav.engineering),
+    skills: section("skills", t(locale, { pt: "Skills", en: "Skills", es: "Skills", jp: "スキル", fr: "Skills" })),
     uses: section("uses", dict.nav.uses),
     roadmap: section("roadmap", dict.nav.roadmap),
     busca: section("busca", t(locale, { pt: "Busca", en: "Search", es: "Búsqueda", jp: "検索", fr: "Recherche" })),

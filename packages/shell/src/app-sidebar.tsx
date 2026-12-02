@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { Bot, Code2, FolderKanban, Home, Laptop, UserRound } from "lucide-react"
+import { Blocks, Bot, Code2, FolderKanban, Home, Laptop, UserRound } from "lucide-react"
 import { FaGithub, FaLinkedin, FaWhatsapp } from "react-icons/fa"
 import { getDictionary, getLocale, t } from "@repo/i18n/server"
 import { localePath } from "@repo/i18n"
@@ -34,6 +34,7 @@ export async function AppSidebar() {
       links: [
         { href: localePath(locale, "/projetos"), label: dict.nav.projects, icon: <FolderKanban className={icon} /> },
         { href: localePath(locale, "/engenharia"), label: dict.nav.engineering, icon: <Code2 className={icon} /> },
+        { href: localePath(locale, "/skills"), label: t(locale, { pt: "Skills", en: "Skills", es: "Skills", jp: "スキル", fr: "Skills" }), icon: <Blocks className={icon} /> },
         { href: localePath(locale, "/sobre"), label: dict.nav.about, icon: <UserRound className={icon} /> },
       ],
     },

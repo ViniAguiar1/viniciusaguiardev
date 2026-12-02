@@ -25,6 +25,7 @@ export type Dictionary = {
     roadmap: string
     search: string
     curriculum: string
+    agent: string
   }
   home: {
     title: string
@@ -45,6 +46,33 @@ export type Dictionary = {
   ui: {
     search: string
   }
+  agent: {
+    title: string
+    subtitle: string
+    /** Título (serif) do estado vazio da página do agente. */
+    heading: string
+    placeholder: string
+    send: string
+    newChat: string
+    sources: string
+    suggestions: string[]
+    disclaimer: string
+    /** Enquanto o agente trabalha. */
+    working: string
+    /** Resumo depois de pronto; {s} = segundos. */
+    workedFor: string
+    /** Passos, um por chamada de ferramenta. {query}, {name} interpolados. */
+    steps: { search: string; listProjects: string; getProject: string; listExperience: string }
+    /** Resultado de cada passo; {n} = quantidade. */
+    counts: { chunks: string; projects: string; experiences: string }
+    errors: {
+      refusal: string
+      busy: string
+      failed: string
+      rate_limited: string
+      conversation_limit: string
+    }
+  }
 }
 
 const pt: Dictionary = {
@@ -57,6 +85,7 @@ const pt: Dictionary = {
     roadmap: "Roadmap",
     search: "Busca",
     curriculum: "Curriculum",
+    agent: "Agente",
   },
 
   home: {
@@ -87,6 +116,37 @@ const pt: Dictionary = {
   ui: {
     search: "Buscar",
   },
+  agent: {
+    title: "Agente",
+    subtitle: "Respostas a partir de tudo que está publicado neste site.",
+    heading: "Pergunte sobre o trabalho do Vinicius",
+    placeholder: "Pergunte sobre projetos, experiência ou como ele trabalha…",
+    send: "Enviar",
+    newChat: "Nova conversa",
+    sources: "Fontes",
+    suggestions: ["Que produtos com IA ele já colocou em produção?", "Ele tem experiência com pagamentos?", "Qual o resultado mais forte em performance?"],
+    disclaimer: "Respostas geradas por IA a partir do conteúdo deste site. Podem conter erros.",
+    working: "Trabalhando",
+    workedFor: "Trabalhou por {s}s",
+    steps: {
+      search: "Buscou “{query}”",
+      listProjects: "Listou os projetos",
+      getProject: "Abriu o projeto {name}",
+      listExperience: "Leu a trajetória profissional",
+    },
+    counts: {
+      chunks: "{n} trechos",
+      projects: "{n} projetos",
+      experiences: "{n} experiências",
+    },
+    errors: {
+      refusal: "Não posso ajudar com isso. Que tal perguntar sobre os projetos dele?",
+      busy: "O agente está sobrecarregado agora. Tente de novo em instantes.",
+      failed: "Algo deu errado. Tente de novo.",
+      rate_limited: "Você atingiu o limite de mensagens por hora. Volte daqui a pouco.",
+      conversation_limit: "Esta conversa chegou ao limite. Comece uma nova.",
+    },
+  },
 }
 
 const en: Dictionary = {
@@ -99,6 +159,7 @@ const en: Dictionary = {
     roadmap: "Roadmap",
     search: "Search",
     curriculum: "Resume",
+    agent: "Agent",
   },
 
   home: {
@@ -129,6 +190,37 @@ const en: Dictionary = {
   ui: {
     search: "Search",
   },
+  agent: {
+    title: "Agent",
+    subtitle: "Answers drawn from everything published on this site.",
+    heading: "Ask about Vinicius's work",
+    placeholder: "Ask about his projects, experience or how he works…",
+    send: "Send",
+    newChat: "New chat",
+    sources: "Sources",
+    suggestions: ["Which AI products has he shipped to production?", "Does he have experience with payments?", "What's his strongest performance result?"],
+    disclaimer: "AI-generated answers based on this site's content. They may contain mistakes.",
+    working: "Working",
+    workedFor: "Worked for {s}s",
+    steps: {
+      search: "Searched “{query}”",
+      listProjects: "Listed the projects",
+      getProject: "Opened the {name} project",
+      listExperience: "Read the work history",
+    },
+    counts: {
+      chunks: "{n} passages",
+      projects: "{n} projects",
+      experiences: "{n} roles",
+    },
+    errors: {
+      refusal: "I can't help with that. Want to ask about his projects instead?",
+      busy: "The agent is busy right now. Try again in a moment.",
+      failed: "Something went wrong. Please try again.",
+      rate_limited: "You've reached the hourly message limit. Come back in a bit.",
+      conversation_limit: "This conversation has reached its limit. Start a new one.",
+    },
+  },
 }
 
 const es: Dictionary = {
@@ -141,6 +233,7 @@ const es: Dictionary = {
     roadmap: "Roadmap",
     search: "Búsqueda",
     curriculum: "Currículum",
+    agent: "Agente",
   },
 
   home: {
@@ -171,6 +264,37 @@ const es: Dictionary = {
   ui: {
     search: "Buscar",
   },
+  agent: {
+    title: "Agente",
+    subtitle: "Respuestas basadas en todo lo publicado en este sitio.",
+    heading: "Pregunta sobre el trabajo de Vinicius",
+    placeholder: "Pregunta sobre sus proyectos, su experiencia o cómo trabaja…",
+    send: "Enviar",
+    newChat: "Nueva conversación",
+    sources: "Fuentes",
+    suggestions: ["¿Qué productos con IA ha llevado a producción?", "¿Tiene experiencia con pagos?", "¿Cuál es su mejor resultado en performance?"],
+    disclaimer: "Respuestas generadas por IA a partir del contenido de este sitio. Pueden contener errores.",
+    working: "Trabajando",
+    workedFor: "Trabajó durante {s}s",
+    steps: {
+      search: "Buscó “{query}”",
+      listProjects: "Listó los proyectos",
+      getProject: "Abrió el proyecto {name}",
+      listExperience: "Leyó la trayectoria profesional",
+    },
+    counts: {
+      chunks: "{n} fragmentos",
+      projects: "{n} proyectos",
+      experiences: "{n} experiencias",
+    },
+    errors: {
+      refusal: "No puedo ayudar con eso. ¿Quieres preguntar sobre sus proyectos?",
+      busy: "El agente está saturado ahora. Inténtalo de nuevo en un momento.",
+      failed: "Algo salió mal. Inténtalo de nuevo.",
+      rate_limited: "Alcanzaste el límite de mensajes por hora. Vuelve en un rato.",
+      conversation_limit: "Esta conversación llegó a su límite. Empieza una nueva.",
+    },
+  },
 }
 
 const jp: Dictionary = {
@@ -183,6 +307,7 @@ const jp: Dictionary = {
     roadmap: "ロードマップ",
     search: "検索",
     curriculum: "履歴書",
+    agent: "エージェント",
   },
 
   home: {
@@ -213,6 +338,37 @@ const jp: Dictionary = {
   ui: {
     search: "検索",
   },
+  agent: {
+    title: "エージェント",
+    subtitle: "このサイトで公開されているすべての内容をもとに回答します。",
+    heading: "Viniciusの仕事について質問する",
+    placeholder: "プロジェクト、経歴、仕事の進め方について質問してください…",
+    send: "送信",
+    newChat: "新しい会話",
+    sources: "出典",
+    suggestions: ["本番環境に出したAIプロダクトは？", "決済システムの経験はありますか？", "パフォーマンス面で最も大きな成果は？"],
+    disclaimer: "このサイトの内容をもとにAIが生成した回答です。誤りを含む場合があります。",
+    working: "作業中",
+    workedFor: "{s}秒で完了",
+    steps: {
+      search: "「{query}」を検索",
+      listProjects: "プロジェクト一覧を取得",
+      getProject: "{name} の詳細を確認",
+      listExperience: "職歴を確認",
+    },
+    counts: {
+      chunks: "{n}件",
+      projects: "{n}件のプロジェクト",
+      experiences: "{n}件の職歴",
+    },
+    errors: {
+      refusal: "その質問にはお答えできません。彼のプロジェクトについて聞いてみませんか？",
+      busy: "現在エージェントが混み合っています。少し待ってから再度お試しください。",
+      failed: "問題が発生しました。もう一度お試しください。",
+      rate_limited: "1時間あたりのメッセージ上限に達しました。しばらくしてからお試しください。",
+      conversation_limit: "この会話は上限に達しました。新しい会話を始めてください。",
+    },
+  },
 }
 
 const fr: Dictionary = {
@@ -225,6 +381,7 @@ const fr: Dictionary = {
     roadmap: "Roadmap",
     search: "Recherche",
     curriculum: "CV",
+    agent: "Agent",
   },
 
   home: {
@@ -254,6 +411,37 @@ const fr: Dictionary = {
 
   ui: {
     search: "Rechercher",
+  },
+  agent: {
+    title: "Agent",
+    subtitle: "Des réponses tirées de tout ce qui est publié sur ce site.",
+    heading: "Posez vos questions sur le travail de Vinicius",
+    placeholder: "Posez une question sur ses projets, son parcours ou sa façon de travailler…",
+    send: "Envoyer",
+    newChat: "Nouvelle conversation",
+    sources: "Sources",
+    suggestions: ["Quels produits IA a-t-il mis en production ?", "A-t-il de l'expérience avec les paiements ?", "Quel est son meilleur résultat en performance ?"],
+    disclaimer: "Réponses générées par IA à partir du contenu de ce site. Elles peuvent contenir des erreurs.",
+    working: "En cours",
+    workedFor: "Terminé en {s} s",
+    steps: {
+      search: "A cherché « {query} »",
+      listProjects: "A listé les projets",
+      getProject: "A ouvert le projet {name}",
+      listExperience: "A lu le parcours professionnel",
+    },
+    counts: {
+      chunks: "{n} passages",
+      projects: "{n} projets",
+      experiences: "{n} postes",
+    },
+    errors: {
+      refusal: "Je ne peux pas vous aider avec ça. Voulez-vous plutôt poser une question sur ses projets ?",
+      busy: "L'agent est très sollicité en ce moment. Réessayez dans un instant.",
+      failed: "Une erreur s'est produite. Veuillez réessayer.",
+      rate_limited: "Vous avez atteint la limite de messages par heure. Revenez un peu plus tard.",
+      conversation_limit: "Cette conversation a atteint sa limite. Commencez-en une nouvelle.",
+    },
   },
 }
 

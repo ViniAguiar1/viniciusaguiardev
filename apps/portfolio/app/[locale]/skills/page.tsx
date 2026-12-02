@@ -1,9 +1,10 @@
 import Link from "next/link"
-import { ArrowUpRight, Check } from "lucide-react"
+import { ArrowUpRight, Check, Download } from "lucide-react"
 import { getLocale, t } from "@repo/i18n/server"
 import { buildAlternates, localePath } from "@repo/i18n"
 import { FadeIn } from "@/components/fade-in"
-import { skills } from "@/data/skills"
+import { CopyCommand } from "@/components/copy-command"
+import { SKILLS_MARKETPLACE, skills } from "@/data/skills"
 
 export async function generateMetadata() {
   const locale = await getLocale()
@@ -22,6 +23,8 @@ export async function generateMetadata() {
 
 export default async function SkillsPage() {
   const locale = await getLocale()
+  const copyLabel = t(locale, { pt: "Copiar", en: "Copy", es: "Copiar", jp: "コピー", fr: "Copier" })
+  const copiedLabel = t(locale, { pt: "Copiado", en: "Copied", es: "Copiado", jp: "コピーしました", fr: "Copié" })
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12">
@@ -72,12 +75,44 @@ export default async function SkillsPage() {
               </dl>
               <p className="mt-3 text-xs leading-relaxed text-mu">{s.proofNote[locale]}</p>
 
-              <p className="mt-6 mb-2 text-[11px] font-medium uppercase tracking-wider text-mu">
-                {t(locale, { pt: "Instalar no Claude Code", en: "Install in Claude Code", es: "Instalar en Claude Code", jp: "Claude Codeにインストール", fr: "Installer dans Claude Code" })}
-              </p>
-              <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-3 text-xs text-fg">
-                <code>{`git clone ${s.repo} ~/.claude/skills/${s.slug}`}</code>
-              </pre>
+              <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+                <div>
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-mu">Claude Code</p>
+                  <CopyCommand
+                    command={`/plugin marketplace add ${SKILLS_MARKETPLACE.repo}\n/plugin install ${s.slug}@${SKILLS_MARKETPLACE.name}`}
+                    copyLabel={copyLabel}
+                    copiedLabel={copiedLabel}
+                  />
+                  <p className="mt-2 text-xs leading-relaxed text-mu">
+                    {t(locale, {
+                      pt: "Dentro de uma conversa. O marketplace é adicionado uma vez e as próximas skills aparecem em /plugin. Para atualizar: /plugin marketplace update.",
+                      en: "Inside a session. Add the marketplace once and new skills show up in /plugin. To update: /plugin marketplace update.",
+                      es: "Dentro de una conversación. El marketplace se agrega una vez y las próximas skills aparecen en /plugin. Para actualizar: /plugin marketplace update.",
+                      jp: "セッション内で実行。マーケットプレイスは一度追加すれば、新しいスキルが/pluginに表示される。更新は /plugin marketplace update。",
+                      fr: "Dans une session. Le marketplace s'ajoute une fois et les nouvelles skills apparaissent dans /plugin. Pour mettre à jour : /plugin marketplace update.",
+                    })}
+                  </p>
+                </div>
+                <div>
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-mu">claude.ai · Claude Desktop</p>
+                  <a
+                    href={s.zip}
+                    className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium text-fg transition hover:bg-canvas"
+                  >
+                    <Download className="size-3.5" />
+                    {`${s.slug}.zip`}
+                  </a>
+                  <p className="mt-2 text-xs leading-relaxed text-mu">
+                    {t(locale, {
+                      pt: `Envie o zip nas configurações de skills, ou adicione o marketplace ${SKILLS_MARKETPLACE.repo} em Customize › Plugins.`,
+                      en: `Upload the zip in your skills settings, or add the marketplace ${SKILLS_MARKETPLACE.repo} under Customize › Plugins.`,
+                      es: `Sube el zip en la configuración de skills, o agrega el marketplace ${SKILLS_MARKETPLACE.repo} en Customize › Plugins.`,
+                      jp: `スキル設定でzipをアップロードするか、Customize › Plugins でマーケットプレイス ${SKILLS_MARKETPLACE.repo} を追加する。`,
+                      fr: `Importez le zip dans les réglages des skills, ou ajoutez le marketplace ${SKILLS_MARKETPLACE.repo} dans Customize › Plugins.`,
+                    })}
+                  </p>
+                </div>
+              </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
                 {s.post && (

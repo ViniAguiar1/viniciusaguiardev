@@ -1,11 +1,17 @@
 import type { LocalizedString } from "@/data/projects"
 
+/** Marketplace de plugins do Claude Code que lista todas as skills
+ *  (github.com/ViniAguiar1/skills). Adicionado uma vez, mostra as próximas. */
+export const SKILLS_MARKETPLACE = { repo: "ViniAguiar1/skills", name: "viniaguiar-skills" }
+
 /** Agent Skills open source do Vinicius, listadas em /skills. Cada uma é um
  *  repositório público; os números são de uma rodada datada, nunca estimados. */
 export type Skill = {
   slug: string
   name: string
   repo: string
+  /** Zip para upload no claude.ai / Desktop, anexado a cada release. */
+  zip: string
   summary: LocalizedString
   /** O que a skill faz o agente fazer, em passos curtos. */
   does: LocalizedString[]
@@ -23,6 +29,7 @@ export const skills: Skill[] = [
     slug: "agent-evals",
     name: "agent-evals",
     repo: "https://github.com/ViniAguiar1/agent-evals",
+    zip: "https://github.com/ViniAguiar1/agent-evals/releases/latest/download/agent-evals.zip",
     summary: {
       pt: "Monta evals para qualquer app com LLM (chat, agente com ferramentas, RAG, classificador, extração, geração) ligados ao código real do app. Checagens determinísticas primeiro, juiz LLM calibrado só onde precisa de leitura, e todo relatório traz aprovação, latência e custo por resposta.",
       en: "Builds evals for any LLM app (chat, tool-using agent, RAG, classifier, extraction, generation) wired to the app's real code path. Deterministic checks first, a calibrated LLM judge only where reading is needed, and every report states pass rate, latency and cost per response.",

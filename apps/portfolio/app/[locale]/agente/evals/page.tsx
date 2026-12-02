@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { CopyCommand } from "@/components/copy-command"
 import { Check, ChevronLeft } from "lucide-react"
 import { getLocale, t } from "@repo/i18n/server"
 import { buildAlternates, localePath } from "@repo/i18n"
@@ -133,13 +134,22 @@ export default async function AgentEvalsPage() {
                 fr: "J'ai extrait la méthode de ces evals dans une Agent Skill open source, agent-evals : elle construit des evals pour toute app LLM (chat, agent avec outils, RAG, classifieur, extraction), avec des templates TypeScript et Python. Je l'ai éprouvée sur une app différente, un tri de messages WhatsApp : 100 % avec le prompt de production et 69 % avec un prompt sans ses règles, le contrôle négatif qui montre que l'eval détecte la régression.",
               })}
             </p>
-            <pre className="mt-4 overflow-x-auto rounded-xl border border-line bg-canvas p-3 text-xs text-fg"><code>git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals</code></pre>
+            <div className="mt-4">
+              <CopyCommand
+                command={"/plugin marketplace add ViniAguiar1/skills\n/plugin install agent-evals@viniaguiar-skills"}
+                copyLabel={t(locale, { pt: "Copiar", en: "Copy", es: "Copiar", jp: "コピー", fr: "Copier" })}
+                copiedLabel={t(locale, { pt: "Copiado", en: "Copied", es: "Copiado", jp: "コピーしました", fr: "Copié" })}
+              />
+            </div>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
               <a href="https://github.com/ViniAguiar1/agent-evals" target="_blank" rel="noopener noreferrer" className="font-medium text-fg underline-offset-4 hover:underline">
                 {t(locale, { pt: "Repositório no GitHub", en: "GitHub repository", es: "Repositorio en GitHub", jp: "GitHubリポジトリ", fr: "Dépôt GitHub" })} ↗
               </a>
               <Link href={localePath(locale, "/posts/evals-for-any-llm-app")} className="text-mu underline-offset-4 hover:text-fg hover:underline">
                 {t(locale, { pt: "Post: como funciona", en: "Post: how it works", es: "Post: cómo funciona", jp: "記事：仕組み", fr: "Article : comment ça marche" })}
+              </Link>
+              <Link href={localePath(locale, "/skills")} className="text-mu underline-offset-4 hover:text-fg hover:underline">
+                {t(locale, { pt: "Outras formas de instalar", en: "Other ways to install", es: "Otras formas de instalar", jp: "その他のインストール方法", fr: "Autres façons d'installer" })}
               </Link>
             </div>
           </div>

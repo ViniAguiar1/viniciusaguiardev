@@ -177,11 +177,12 @@
     },
     {
       "type": "paragraph",
-      "text": "A skill é uma pasta. Para instalar no Claude Code:"
+      "text": "A skill é um plugin do Claude Code. Para instalar, dentro de uma conversa:"
     },
     {
-      "type": "paragraph",
-      "text": "`git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals`"
+      "type": "code",
+      "language": "bash",
+      "code": "/plugin marketplace add ViniAguiar1/skills\n/plugin install agent-evals@viniaguiar-skills"
     },
     {
       "type": "paragraph",
@@ -356,11 +357,12 @@
     },
     {
       "type": "paragraph",
-      "text": "The skill is a folder. To install it in Claude Code:"
+      "text": "The skill is a Claude Code plugin. To install it, inside a session:"
     },
     {
-      "type": "paragraph",
-      "text": "`git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals`"
+      "type": "code",
+      "language": "bash",
+      "code": "/plugin marketplace add ViniAguiar1/skills\n/plugin install agent-evals@viniaguiar-skills"
     },
     {
       "type": "paragraph",
@@ -535,11 +537,12 @@
     },
     {
       "type": "paragraph",
-      "text": "La skill es una carpeta. Para instalarla en Claude Code:"
+      "text": "La skill es un plugin de Claude Code. Para instalarla, dentro de una conversación:"
     },
     {
-      "type": "paragraph",
-      "text": "`git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals`"
+      "type": "code",
+      "language": "bash",
+      "code": "/plugin marketplace add ViniAguiar1/skills\n/plugin install agent-evals@viniaguiar-skills"
     },
     {
       "type": "paragraph",
@@ -714,11 +717,12 @@
     },
     {
       "type": "paragraph",
-      "text": "スキルは 1 つのフォルダです。Claude Code にインストールするには、次を実行します。"
+      "text": "このスキルはClaude Codeのプラグインだ。セッション内で次を実行してインストールする："
     },
     {
-      "type": "paragraph",
-      "text": "`git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals`"
+      "type": "code",
+      "language": "bash",
+      "code": "/plugin marketplace add ViniAguiar1/skills\n/plugin install agent-evals@viniaguiar-skills"
     },
     {
       "type": "paragraph",
@@ -893,11 +897,12 @@
     },
     {
       "type": "paragraph",
-      "text": "La skill est un dossier. Pour l'installer dans Claude Code :"
+      "text": "La skill est un plugin Claude Code. Pour l'installer, dans une session :"
     },
     {
-      "type": "paragraph",
-      "text": "`git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals`"
+      "type": "code",
+      "language": "bash",
+      "code": "/plugin marketplace add ViniAguiar1/skills\n/plugin install agent-evals@viniaguiar-skills"
     },
     {
       "type": "paragraph",

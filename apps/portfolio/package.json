@@ -17,7 +17,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
-    "agent:ingest": "tsx scripts/agent-ingest.ts"
+    "agent:ingest": "tsx scripts/agent-ingest.ts",
+    "agent:eval": "tsx scripts/agent-eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.16.0",

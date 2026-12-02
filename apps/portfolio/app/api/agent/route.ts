@@ -3,7 +3,7 @@ import { z } from "zod"
 import { LOCALES } from "@repo/i18n"
 import { getDb } from "@/lib/db"
 import { PROMPT_VERSION } from "@/lib/agent/prompt"
-import { AGENT_MODEL, runTurn, type AgentEvent, type StoredMessage } from "@/lib/agent/run"
+import { AGENT_MODEL, prismaStore, runTurn, type AgentEvent, type StoredMessage } from "@/lib/agent/run"
 import { visitorId } from "@/lib/agent/visitor"
 
 export const runtime = "nodejs"
@@ -65,9 +65,9 @@ export async function POST(request: Request) {
       try {
         await runTurn({
           db,
-          conversation: { id: conversation.id, locale: conversation.locale as (typeof LOCALES)[number] },
+          store: prismaStore(db, conversation.id, (rows.at(-1)?.seq ?? -1) + 1),
+          locale: conversation.locale as (typeof LOCALES)[number],
           history: rows as StoredMessage[],
-          nextSeq: (rows.at(-1)?.seq ?? -1) + 1,
           userText: message,
           emit,
           signal: request.signal,

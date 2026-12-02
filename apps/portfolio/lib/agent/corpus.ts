@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { LOCALES, localePath, type Locale } from "@repo/i18n"
 import { experiences, type Experience } from "@/data/experiences"
-import { voxCase, voxCaseSections } from "@/data/vox-case"
+import { VOX_SNAPSHOT_DATE, voxCase, voxCaseSections } from "@/data/vox-case"
 import { projects, type Project } from "@/data/projects"
 import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
 
@@ -69,6 +69,10 @@ function makeChunk(docTitle: string, heading: string | null, body: string): Corp
  *  bloco. O que vem antes do primeiro h2 vira a seção de abertura, junto com
  *  a descrição do post. */
 export function chunkPost(post: Post): CorpusChunk[] {
+  // A data vai em todo trecho: sem ela o agente não sabe qual de duas fontes
+  // é a mais nova (o case de abril da Vox × a página de dezembro) e inventa
+  // um motivo para a divergência.
+  const title = post.publishedAt ? `${post.title} (${post.publishedAt.slice(0, 10)})` : post.title
   type Section = { heading: string | null; parts: string[] }
   const sections: Section[] = [{ heading: null, parts: post.description ? [post.description] : [] }]
 
@@ -87,14 +91,14 @@ export function chunkPost(post: Post): CorpusChunk[] {
     let size = 0
     for (const part of parts) {
       if (size > 0 && size + part.length > MAX_CHUNK_CHARS) {
-        chunks.push(makeChunk(post.title, heading, buffer.join("\n\n")))
+        chunks.push(makeChunk(title, heading, buffer.join("\n\n")))
         buffer = []
         size = 0
       }
       buffer.push(part)
       size += part.length + 2
     }
-    if (buffer.length) chunks.push(makeChunk(post.title, heading, buffer.join("\n\n")))
+    if (buffer.length) chunks.push(makeChunk(title, heading, buffer.join("\n\n")))
   }
   return chunks
 }
@@ -186,7 +190,8 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
     }
     // Cases de engenharia com página própria e conteúdo estruturado em data/.
     {
-      const title = voxCase.metaTitle[locale]
+      // Com data, como os posts: é a fonte mais nova sobre a Vox.
+      const title = `${voxCase.metaTitle[locale]} (${VOX_SNAPSHOT_DATE})`
       docs.push(
         finalize({
           sourceType: "page",

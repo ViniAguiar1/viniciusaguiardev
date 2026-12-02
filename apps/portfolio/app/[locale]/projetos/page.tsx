@@ -2,6 +2,7 @@ import { getDictionary, getLocale, t } from "@repo/i18n/server"
 import { buildAlternates } from "@repo/i18n"
 import { projects } from "@/data/projects"
 import { ProjectsGrid } from "@/components/projects-grid"
+import { FeaturedCases } from "@/components/featured-cases"
 import { FadeIn } from "@/components/fade-in"
 import { SectionEyebrow } from "@repo/ui/components/section-eyebrow"
 
@@ -35,9 +36,21 @@ export default async function ProjectsPage() {
         </header>
       </FadeIn>
 
+      <FadeIn delay={60}>
+        <section className="mb-14">
+          <h2 className="mb-4 text-sm font-medium text-fg">
+            {t(locale, { pt: "Em destaque", en: "Featured", es: "Destacados", jp: "注目", fr: "À la une" })}
+          </h2>
+          <FeaturedCases locale={locale} cta={t(locale, { pt: "Ver case", en: "View case", es: "Ver caso", jp: "ケースを見る", fr: "Voir le projet" })} />
+        </section>
+      </FadeIn>
+
       {/* Projects grid + modal */}
       <FadeIn delay={100}>
         <section>
+          <h2 className="mb-4 text-sm font-medium text-fg">
+            {t(locale, { pt: "Todos os projetos", en: "All projects", es: "Todos los proyectos", jp: "すべてのプロジェクト", fr: "Tous les projets" })}
+          </h2>
           <ProjectsGrid projects={projects} locale={locale} />
         </section>
       </FadeIn>

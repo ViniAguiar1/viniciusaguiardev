@@ -57,3 +57,6 @@ next-env.d.ts
 
 # prisma client (gerado no install)
 /apps/portfolio/lib/generated/
+
+# evals do agente (relatórios locais)
+/apps/portfolio/.eval-results/

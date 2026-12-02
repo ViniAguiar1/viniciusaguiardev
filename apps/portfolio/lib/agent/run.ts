@@ -40,23 +40,42 @@ export const toParam = (m: StoredMessage): Anthropic.Beta.BetaMessageParam => ({
 const textOf = (content: Anthropic.Beta.BetaContentBlock[]) =>
   content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("")
 
+/** Uma linha do histórico, como a tabela `messages` a recebe. */
+export type TurnRecord = Omit<Prisma.MessageUncheckedCreateInput, "conversationId" | "seq">
+
+/** Onde o turno grava o histórico. A rota usa o Postgres (prismaStore); os
+ *  evals usam memória, para não poluir as conversas reais. */
+export type TurnStore = {
+  append(record: TurnRecord): Promise<unknown>
+  finish(): Promise<unknown>
+}
+
+export function prismaStore(db: PrismaClient, conversationId: string, nextSeq: number): TurnStore {
+  let seq = nextSeq
+  return {
+    append: (data) => db.message.create({ data: { ...data, conversationId, seq: seq++ } }),
+    finish: () => db.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } }),
+  }
+}
+
 type TurnInput = {
+  /** Só leitura, para as ferramentas. Gravação passa por `store`. */
   db: PrismaClient
-  conversation: { id: string; locale: Locale }
+  store: TurnStore
+  locale: Locale
   history: StoredMessage[]
-  nextSeq: number
   userText: string
   emit: (event: AgentEvent) => void
   signal?: AbortSignal
+  /** Uso de tokens de cada chamada ao modelo (custo nos evals). */
+  onUsage?: (usage: Anthropic.Beta.BetaUsage) => void
 }
 
 /** Uma mensagem do visitante até a resposta final, passando pelas
  *  ferramentas. Cada item do histórico é gravado assim que existe, então uma
  *  queda no meio deixa o banco consistente com o que a API já viu. */
-export async function runTurn({ db, conversation, history, nextSeq, userText, emit, signal }: TurnInput) {
-  let seq = nextSeq
-  const append = (data: Omit<Prisma.MessageUncheckedCreateInput, "conversationId" | "seq">) =>
-    db.message.create({ data: { ...data, conversationId: conversation.id, seq: seq++ } })
+export async function runTurn({ db, store, locale, history, userText, emit, signal, onUsage }: TurnInput) {
+  const append = (data: TurnRecord) => store.append(data)
 
   const userBlocks: Anthropic.Beta.BetaContentBlockParam[] = [{ type: "text", text: userText }]
   await append({ role: "user", content: userText, blocks: userBlocks as unknown as Prisma.InputJsonValue })
@@ -82,7 +101,7 @@ export async function runTurn({ db, conversation, history, nextSeq, userText, em
           // menos; subir só com eval mostrando ganho.
           output_config: { effort: "low" },
           cache_control: { type: "ephemeral" },
-          system: systemPrompt(conversation.locale),
+          system: systemPrompt(locale),
           tools: AGENT_TOOLS,
           messages,
         },
@@ -104,6 +123,7 @@ export async function runTurn({ db, conversation, history, nextSeq, userText, em
     if (message.stop_reason === "max_tokens" && toolUses.length) throw new Error("tool input truncado em max_tokens")
 
     const { usage } = message
+    onUsage?.(usage)
     await append({
       role: "assistant",
       content: textOf(message.content),
@@ -125,7 +145,7 @@ export async function runTurn({ db, conversation, history, nextSeq, userText, em
     for (const t of toolUses) emit({ type: "tool", id: t.id, name: t.name, input: t.input })
     const outputs = await Promise.all(
       toolUses.map(async (t) => {
-        const out = await executeTool(t, { db, locale: conversation.locale })
+        const out = await executeTool(t, { db, locale })
         emit({ type: "tool_result", id: t.id, count: out.count, error: Boolean(out.result.is_error) })
         return out
       }),
@@ -144,6 +164,6 @@ export async function runTurn({ db, conversation, history, nextSeq, userText, em
     if (sources.length) emit({ type: "sources", sources })
   }
 
-  await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } })
+  await store.finish()
   emit({ type: "done" })
 }

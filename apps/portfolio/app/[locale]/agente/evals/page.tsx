@@ -119,6 +119,33 @@ export default async function AgentEvalsPage() {
         </section>
       </FadeIn>
 
+      {/* O método destes evals virou uma Agent Skill open source. */}
+      <FadeIn>
+        <section className="mb-14">
+          <SectionEyebrow index="05" as="h2">{t(locale, { pt: "Use o mesmo método", en: "Use the same method", es: "Usa el mismo método", jp: "同じ方法を使う", fr: "Utilisez la même méthode" })}</SectionEyebrow>
+          <div className="max-w-3xl rounded-2xl border border-line bg-card p-5 sm:p-6">
+            <p className="text-sm leading-relaxed text-fg">
+              {t(locale, {
+                pt: "Extraí o método destes evals para uma Agent Skill open source, a agent-evals: ela monta evals para qualquer app com LLM (chat, agente com ferramentas, RAG, classificador, extração), com templates em TypeScript e Python. Provei num app diferente, uma triagem de mensagens de WhatsApp: 100% com o prompt de produção e 69% com um prompt sem as regras, o controle negativo que mostra que o eval pega a regressão.",
+                en: "I extracted the method behind these evals into an open-source Agent Skill, agent-evals: it builds evals for any LLM app (chat, tool-using agent, RAG, classifier, extraction), with TypeScript and Python templates. I proved it on a different app, WhatsApp message triage: 100% with the production prompt and 69% with a prompt stripped of its rules, the negative control that shows the eval catches the regression.",
+                es: "Extraje el método de estos evals a una Agent Skill open source, agent-evals: arma evals para cualquier app con LLM (chat, agente con herramientas, RAG, clasificador, extracción), con templates en TypeScript y Python. La probé en una app distinta, un triaje de mensajes de WhatsApp: 100% con el prompt de producción y 69% con un prompt sin las reglas, el control negativo que muestra que el eval atrapa la regresión.",
+                jp: "この評価の方法をオープンソースのAgent Skill「agent-evals」として切り出した。チャット、ツールを使うエージェント、RAG、分類器、抽出など、あらゆるLLMアプリの評価を組み立て、TypeScriptとPythonのテンプレートを備える。別種のアプリ（WhatsAppメッセージのトリアージ）で実証：本番プロンプトで100%、ルールを外したプロンプトで69%。このネガティブコントロールが、評価が劣化を検知できることを示す。",
+                fr: "J'ai extrait la méthode de ces evals dans une Agent Skill open source, agent-evals : elle construit des evals pour toute app LLM (chat, agent avec outils, RAG, classifieur, extraction), avec des templates TypeScript et Python. Je l'ai éprouvée sur une app différente, un tri de messages WhatsApp : 100 % avec le prompt de production et 69 % avec un prompt sans ses règles, le contrôle négatif qui montre que l'eval détecte la régression.",
+              })}
+            </p>
+            <pre className="mt-4 overflow-x-auto rounded-xl border border-line bg-canvas p-3 text-xs text-fg"><code>git clone https://github.com/ViniAguiar1/agent-evals ~/.claude/skills/agent-evals</code></pre>
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <a href="https://github.com/ViniAguiar1/agent-evals" target="_blank" rel="noopener noreferrer" className="font-medium text-fg underline-offset-4 hover:underline">
+                {t(locale, { pt: "Repositório no GitHub", en: "GitHub repository", es: "Repositorio en GitHub", jp: "GitHubリポジトリ", fr: "Dépôt GitHub" })} ↗
+              </a>
+              <Link href={localePath(locale, "/posts/evals-for-any-llm-app")} className="text-mu underline-offset-4 hover:text-fg hover:underline">
+                {t(locale, { pt: "Post: como funciona", en: "Post: how it works", es: "Post: cómo funciona", jp: "記事：仕組み", fr: "Article : comment ça marche" })}
+              </Link>
+            </div>
+          </div>
+        </section>
+      </FadeIn>
+
       <Link href={localePath(locale, "/agente")} className="inline-flex items-center justify-center rounded-full bg-fg px-5 py-2.5 text-sm font-medium text-canvas transition hover:opacity-90">
         {t(locale, { pt: "Testar o agente", en: "Try the agent", es: "Probar el agente", jp: "エージェントを試す", fr: "Essayer l'agent" })}
       </Link>

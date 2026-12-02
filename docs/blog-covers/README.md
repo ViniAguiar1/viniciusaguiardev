@@ -26,6 +26,7 @@ centralizados. Deixe o que importa longe das bordas de cima e de baixo.
 | `render3d` | objetos geométricos foscos, estúdio escuro | padrão; posts técnicos e conceituais |
 | `halftone` | risografia abstrata, pontos grossos | alternativa abstrata |
 | `engraving` | gravura pontilhada, preto e creme quente, cena com personagem | posts pessoais e narrativos, e divulgação no LinkedIn |
+| `sticker` | card branco com sombra dura, stickers desenhados, fundo chapado colorido (um por candidata: laranja, lilás, sálvia) | teste; o `coverSubject` vira o ícone dentro do card, então descreva um objeto simples |
 
 ## `engraving`: gravura pontilhada
 

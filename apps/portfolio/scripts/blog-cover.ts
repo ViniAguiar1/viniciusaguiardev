@@ -109,7 +109,6 @@ async function main() {
   }
 
   const subject = await readSubject(slug)
-  const prompt = buildCoverPrompt(subject, style)
   const dir = path.join(ROOT, ".covers", slug)
   await mkdir(dir, { recursive: true })
 
@@ -117,7 +116,7 @@ async function main() {
   let failures = 0
   for (let i = 1; i <= VARIANTS; i++) {
     try {
-      const png = await generate(prompt)
+      const png = await generate(buildCoverPrompt(subject, style, i - 1))
       await writeFile(path.join(dir, `${i}.png`), png)
       console.log(`  ${i}.png  ${(png.length / 1024).toFixed(0)} KB`)
     } catch (err) {

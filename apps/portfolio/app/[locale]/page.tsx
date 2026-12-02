@@ -9,6 +9,17 @@ import { JsonLd } from "@/components/json-ld"
 import { FadeIn } from "@/components/fade-in"
 import { SectionEyebrow } from "@repo/ui/components/section-eyebrow"
 import { FeaturedCases } from "@/components/featured-cases"
+import { TypingPlaceholderInput } from "@/components/typing-placeholder-input"
+import { IntroSplash } from "@/components/intro-splash"
+
+// Roda antes do hero pintar (script inline no HTML). Na primeira visita da
+// sessão marca a entrada para tocar; depois que ela acaba, vira "seen" para
+// não repetir ao voltar para a home por navegação client-side.
+// Clique ou tecla durante a abertura pulam tudo: "seen" tira as animações e
+// o site aparece pronto.
+const INTRO_SCRIPT = `try{var h=document.documentElement;if(sessionStorage.getItem("intro-seen")){h.dataset.intro="seen"}else{sessionStorage.setItem("intro-seen","1");h.dataset.intro="play";var done=function(){h.dataset.intro="seen";removeEventListener("pointerdown",done);removeEventListener("keydown",done)};addEventListener("pointerdown",done);addEventListener("keydown",done);setTimeout(done,4400)}}catch(e){}`
+
+const rise = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties
 
 export default async function Home() {
   const locale = await getLocale()
@@ -18,6 +29,8 @@ export default async function Home() {
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 py-10">
+      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      <IntroSplash />
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -45,19 +58,19 @@ export default async function Home() {
       <section className="mb-20 pt-6 sm:pt-12">
         <h1 className="sr-only">{dict.home.title}</h1>
         <p aria-hidden className="max-w-2xl font-serif text-fg leading-[1.02] tracking-[-0.01em] [font-size:clamp(2.5rem,5.5vw,4.25rem)]">
-          {dict.agent.heading}
+          {dict.agent.heading.split(" ").map((word, i, words) => (
+            <span key={i}>
+              <span className="intro-word" style={{ "--i": i } as React.CSSProperties}>{word}</span>
+              {i < words.length - 1 ? " " : null}
+            </span>
+          ))}
         </p>
-        <p className="mt-4 max-w-xl text-mu">{dict.agent.subtitle}</p>
-        <form action={localePath(locale, "/agente")} method="get" className="mt-8 max-w-2xl">
+        <p className="intro-rise mt-4 max-w-xl text-mu" style={rise(420)}>{dict.agent.subtitle}</p>
+        <form action={localePath(locale, "/agente")} method="get" className="intro-rise mt-8 max-w-2xl" style={rise(520)}>
           <div className="flex items-center gap-2 rounded-2xl border border-line bg-card p-2 pl-4 shadow-sm focus-within:border-field transition-colors">
-            <input
-              name="q"
-              required
-              maxLength={2000}
-              autoComplete="off"
-              aria-label={dict.agent.placeholder}
+            <TypingPlaceholderInput
               placeholder={dict.agent.placeholder}
-              style={{ outline: "none" }}
+              examples={dict.agent.suggestions}
               className="min-w-0 flex-1 bg-transparent py-2 text-[15px] placeholder:text-mu"
             />
             <button type="submit" aria-label={dict.agent.send} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fg text-canvas">
@@ -65,7 +78,7 @@ export default async function Home() {
             </button>
           </div>
         </form>
-        <div className="mt-4 flex max-w-2xl flex-wrap gap-2">
+        <div className="intro-rise mt-4 flex max-w-2xl flex-wrap gap-2" style={rise(620)}>
           {dict.agent.suggestions.map((q) => (
             <Link
               key={q}
@@ -80,7 +93,7 @@ export default async function Home() {
 
       {/* Cases em destaque (data/featured-cases.ts). Substituem a faixa de
           resultados: os números agora vivem dentro de cada case. */}
-      <section className="mb-20">
+      <section className="intro-rise mb-20" style={rise(740)}>
         <SectionEyebrow index="01">
           {t(locale, { pt: "Cases em destaque", en: "Featured work", es: "Casos destacados", jp: "注目のケース", fr: "Projets phares" })}
         </SectionEyebrow>

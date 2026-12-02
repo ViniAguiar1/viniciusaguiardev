@@ -13,11 +13,13 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { path: "/sobre", changeFrequency: "monthly", priority: 0.8 },
   { path: "/projetos", changeFrequency: "monthly", priority: 0.8 },
   { path: "/agente", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/agente/evals", changeFrequency: "monthly", priority: 0.5 },
   { path: "/engenharia", changeFrequency: "monthly", priority: 0.9 },
   { path: "/roadmap", changeFrequency: "monthly", priority: 0.7 },
   { path: "/uses", changeFrequency: "monthly", priority: 0.6 },
   { path: "/projetos/x-drop", changeFrequency: "monthly", priority: 0.8 },
   { path: "/projetos/vox-pet-digital", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/projetos/chattie", changeFrequency: "monthly", priority: 0.8 },
   { path: "/projetos/ikropp", changeFrequency: "monthly", priority: 0.8 },
 ]
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { ArrowUp, Check, ChevronRight, Loader2, RotateCcw, Sparkle, X } from "lucide-react"
 import type { Dictionary, Locale } from "@repo/i18n/server"
@@ -121,7 +122,18 @@ function Steps({ message, labels }: { message: AssistantMessage; labels: Labels 
   )
 }
 
-export function AgentChat({ locale, labels, initialQuery }: { locale: Locale; labels: Labels; initialQuery?: string }) {
+export function AgentChat({
+  locale,
+  labels,
+  initialQuery,
+  evalsLink,
+}: {
+  locale: Locale
+  labels: Labels
+  initialQuery?: string
+  /** Link para /agente/evals no rodapé ("96% em 13 cenários"). */
+  evalsLink?: { href: string; label: string }
+}) {
   const [state, setState] = useState<Stored>(EMPTY)
   const [input, setInput] = useState("")
   const [busy, setBusy] = useState(false)
@@ -294,7 +306,17 @@ export function AgentChat({ locale, labels, initialQuery }: { locale: Locale; la
           {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
         </button>
       </div>
-      <p className="px-1 text-center text-[11px] text-mu">{labels.disclaimer}</p>
+      <p className="px-1 text-center text-[11px] text-mu">
+        {labels.disclaimer}
+        {evalsLink && (
+          <>
+            {" · "}
+            <Link href={evalsLink.href} className="underline underline-offset-2 transition-colors hover:text-fg">
+              {evalsLink.label}
+            </Link>
+          </>
+        )}
+      </p>
     </form>
   )
 

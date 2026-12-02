@@ -31,6 +31,17 @@ export const COVER_STYLES = {
       "Dark editorial illustration in the style of a fine stippled ink engraving. Dense black shadows, highlights rendered in warm off-white stipple and fine linework, heavy film grain and paper texture, strong single light source, cinematic wide composition, quiet contemplative mood.",
     palette: "Monochrome, near-black and warm off-white only, no other color.",
   },
+  // Card branco com sombra dura sobre fundo chapado, cercado de stickers
+  // desenhados à mão. Único estilo com cor: o fundo muda por candidata
+  // (backgrounds), para comparar as três lado a lado.
+  sticker: {
+    label: "Card com stickers",
+    prompt:
+      "Flat hand-drawn vector illustration in a playful neo-brutalist sticker style. A solid flat background color fills the whole frame. Centered, a large white rectangular card with softly curved corners, a thick black outline and a hard offset solid black drop shadow toward the lower right, occupying about half the frame width with generous empty margin on every side. Inside the card, a simple bold illustration of the subject drawn with thick black ink outlines and flat fills. Around the card, five small doodle stickers with thick black outlines and flat fills, placed near the card edges: a spiky sparkle burst, a small star with a smiling face, a speech bubble with three dots, a tiny wireframe globe with sparkles, a small laptop with a heart on its screen. Clean confident ink lines, no gradients, no realistic shading, no texture.",
+    palette:
+      "Limited flat palette: the background color, pure white card, pure black outlines and shadows, warm mustard yellow and soft lilac as small accents on the stickers and subject.",
+    backgrounds: ["burnt orange", "soft lilac", "muted sage green"],
+  },
 } as const
 
 export type CoverStyleId = keyof typeof COVER_STYLES
@@ -47,10 +58,16 @@ export function isCoverStyleId(value: string): value is CoverStyleId {
   return Object.hasOwn(COVER_STYLES, value)
 }
 
+/** `variant` (0, 1, 2…) escolhe o fundo nos estilos que têm `backgrounds`;
+ *  nos outros é ignorado e as candidatas saem do mesmo prompt. */
 export function buildCoverPrompt(
   subject: string,
   style: CoverStyleId = ACTIVE_COVER_STYLE,
+  variant = 0,
 ): string {
-  const { prompt, palette } = COVER_STYLES[style]
-  return `${prompt} ${subject.trim()} ${COVER_CONSTRAINTS} ${palette}`
+  const def: { prompt: string; palette: string; backgrounds?: readonly string[] } = COVER_STYLES[style]
+  const bg = def.backgrounds?.length
+    ? ` Background color: flat ${def.backgrounds[variant % def.backgrounds.length]}.`
+    : ""
+  return `${def.prompt} ${subject.trim()} ${COVER_CONSTRAINTS} ${def.palette}${bg}`
 }

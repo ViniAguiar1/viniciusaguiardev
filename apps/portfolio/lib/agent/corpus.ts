@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { LOCALES, localePath, type Locale } from "@repo/i18n"
 import { experiences, type Experience } from "@/data/experiences"
+import { voxCase, voxCaseSections } from "@/data/vox-case"
 import { projects, type Project } from "@/data/projects"
 import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
 
@@ -8,7 +9,7 @@ import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
 // prontos para embedding. Funções puras sobre os dados do repo — a ingestão
 // (scripts/agent-ingest.ts) só compara hashes e grava.
 
-export type SourceType = "post" | "project" | "experience"
+export type SourceType = "post" | "project" | "experience" | "page"
 
 export type CorpusChunk = {
   heading: string | null
@@ -180,6 +181,20 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
           title,
           url: localePath(locale, project.detailPage ?? "/projetos"),
           chunks: [makeChunk(title, null, projectText(project, locale))],
+        }),
+      )
+    }
+    // Cases de engenharia com página própria e conteúdo estruturado em data/.
+    {
+      const title = voxCase.metaTitle[locale]
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "case-vox-pet-digital",
+          locale,
+          title,
+          url: localePath(locale, "/projetos/vox-pet-digital"),
+          chunks: voxCaseSections(locale).map((s) => makeChunk(title, s.heading, s.body)),
         }),
       )
     }

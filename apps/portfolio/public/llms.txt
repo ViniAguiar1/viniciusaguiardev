@@ -1,6 +1,6 @@
-# Vinicius Aguiar — Senior Product Engineer
+# Vinicius Aguiar — Senior Product Engineer · Applied AI Engineer
 
-> Portfólio pessoal e blog técnico de Vinicius Aguiar, Senior Product Engineer especializado em React, Next.js, TypeScript e performance engineering, com capacidade full-stack (Node.js, pagamentos, IA) como diferencial. O site apresenta projetos reais em produção (SaaS, e-commerce, health), artigos técnicos sobre performance de frontend e arquitetura de software, e uma seção de engenharia com decisões técnicas e trade-offs em produção. Disponível em cinco idiomas (PT-BR / EN / ES / JA / FR). URL base: `https://viniciusaguiardev.com.br`.
+> Portfólio pessoal e blog técnico de Vinicius Aguiar, Senior Product Engineer e Applied AI Engineer. Constrói SaaS do zero até produção e agentes de IA que executam ações reais (tool calling, RAG, evals, prompt caching, custo de LLM), em TypeScript, Next.js e Postgres. Case principal: Vox Pet Digital, ERP vertical com agente de IA no WhatsApp que ele construiu sozinho como CTO. O site tem um agente de IA próprio que responde sobre o trabalho dele citando as páginas. Disponível em cinco idiomas (PT-BR / EN / ES / JA / FR). URL base: `https://viniciusaguiardev.com.br`.
 
 Notas importantes:
 
@@ -12,9 +12,11 @@ Notas importantes:
 
 ## Páginas
 
-- [Home](https://viniciusaguiardev.com.br/): Página inicial com seção de engenharia, artigos técnicos e apresentação profissional.
+- [Home](https://viniciusaguiardev.com.br/): Página inicial com entrada para o agente de IA, resultados em destaque, seção de engenharia e artigos técnicos.
+- [Agente](https://viniciusaguiardev.com.br/agente): Agente de IA (Claude, com busca semântica em pgvector sobre todo o conteúdo do site) que responde sobre projetos, experiência e forma de trabalho do Vinicius, mostrando os passos e citando as fontes.
 - [Sobre](https://viniciusaguiardev.com.br/sobre): Trajetória profissional, experiência em empresas (Chattie, Holy Solutions, Aguiar Labs, EasyToGo, Stealth Startup), habilidades, tech stack e conceitos-chave.
 - [Projetos](https://viniciusaguiardev.com.br/projetos): Portfolio curado com 9 projetos — Keep, Chattie, Hora Útil 360, termAI, FastSeller, X-Drop, Vox Pet Digital, iKropp e MovePro. Foco em AI SaaS, revenue ops, e-commerce e health.
+- [Vox Pet Digital — Case de engenharia](https://viniciusaguiardev.com.br/projetos/vox-pet-digital): SaaS vertical para clínicas veterinárias e pet shops construído por um engenheiro só (CTO e cofundador, mai–dez 2026). Agente de IA no WhatsApp com 20 ferramentas tipadas, humano no circuito e RAG; evals com mundo simulado e LLM-as-judge (97–100% de aprovação), comparação de 5 modelos (gpt-4o escolhido: 100% em 2,9 s); prompt caching cortou o custo por resposta em 50% (US$ 0,073 → 0,036). ERP completo (clínico, agenda, PDV, estoque FEFO, financeiro, NFC-e/NFS-e/NF-e, Stripe com Pix Automático), multi-tenant com 175 políticas de RLS e 2.396 testes. Em 02/12/2026: 117 contas (18 pagantes), R$ 372 mil processados em 30 dias, 2.174 execuções de agente, migração de clientes de 7 sistemas concorrentes.
 - [X-Drop — Página dedicada](https://viniciusaguiardev.com.br/projetos/x-drop): Case de produto com propósito, métricas reais (R$ 30k+ faturados, 100+ usuários, 400+ pedidos, MRR R$ 20k em 2 meses), screenshots do dashboard web e app iOS nativo (Swift UI), stack técnica e links para App Store e site.
 - [Engenharia](https://viniciusaguiardev.com.br/engenharia): Seção técnica com decisões de arquitetura, trade-offs e problemas resolvidos em produção. Inclui: performance de frontend (paginação cursor-based, virtualização de lista), arquitetura SaaS, multi-tenancy, pagamentos/webhooks, IA em produção.
 - [Roadmap Frontend & React](https://viniciusaguiardev.com.br/roadmap): Roadmap de 24 semanas para entrevistas de Frontend — fundamentos da web, JavaScript, TypeScript, React por baixo (Fiber, reconciliation, concurrent rendering), Next.js e renderização, testes, performance (Core Web Vitals) e Frontend System Design. Progresso marcado por tópico e salvo no navegador. Open source: https://github.com/ViniAguiar1/roadmap.
@@ -34,6 +36,7 @@ Notas importantes:
 ## Experiência profissional
 
 - **Chattie** (Jul 2026 — presente): Product Engineer. Engenharia de produto numa plataforma de customer engagement com IA usada por 165+ empresas, com ownership em frontend, backend, arquitetura e sistemas de IA. Reconstruiu o inbox principal com paginação cursor-based e virtualização (payload de ~6,7 MB para ~19 KB por requisição, ~400x). Classificação de conversas com Anthropic Claude e Vercel AI SDK reduziu respostas em idioma incorreto de ~30-40% para <0,1%. Cobertura automatizada de testes acima de 90%.
+- **Vox Pet Digital** (Mai 2026 — presente, projeto próprio): CTO e cofundador, engenheiro único. Ver o case de engenharia acima.
 - **Holy Solutions** (Nov 2025 — Jul 2026): Full Stack Developer. Engenharia full stack web e mobile no iKropp, que cresceu para 50k+ usuários. Pagamentos, autenticação, integrações externas (Asaas) e migração de legado PHP 5.3 para arquitetura moderna.
 - **Aguiar Labs** (Abr 2025 — Jul 2026, contrato): Senior Software Engineer. Engenharia sob contrato para plataformas de marketplace, gestão de frota e operações transacionais em produção. Clientes: Hora Útil (ERP de frotas migrado de Firestore para PostgreSQL sem parar a operação), X-Drop, MovePro e FastSeller.
 - **EasyToGo** (Abr 2025 — Jun 2025): Software Engineer. Delivery, hubs logísticos, dropshipping, CRM e catálogo. Integrações com Mercado Livre, Shopee, Google Analytics e Meta; publicação na Google Play.
@@ -42,7 +45,7 @@ Notas importantes:
 
 ## Tech Stack
 
-React, React Native, Next.js, NestJS, Node.js, TypeScript, Go, Swift UI (iOS), Flutter, PostgreSQL, MongoDB, Firebase, Docker, Kubernetes, AWS, Git, Tailwind CSS, Shadcn UI, Stripe, Asaas, Mercado Pago, Resend, OpenAI, Anthropic Claude, Vercel AI SDK, LangChain, pgVector, CI/CD, GitHub Actions.
+React, React Native, Next.js, NestJS, Node.js, TypeScript, Go, Swift UI (iOS), Flutter, PostgreSQL, MongoDB, Firebase, Docker, Kubernetes, AWS, Git, Tailwind CSS, Shadcn UI, Stripe, Asaas, Mercado Pago, Resend, OpenAI, Anthropic Claude, Vercel AI SDK, LangChain, pgvector, Supabase, Prisma, LLM agents (tool calling), evals (LLM-as-judge), prompt caching, RAG, CI/CD, GitHub Actions.
 
 ## Contato
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { Check } from "lucide-react"
 import { usePathname } from "next/navigation"
 import {
   DropdownMenu,
@@ -39,7 +40,7 @@ export function LanguageToggle() {
       >
         <span className="text-base leading-none">{flag}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" sideOffset={8} className="min-w-44">
         {LOCALES.map((l) => (
           <DropdownMenuItem
             key={l}
@@ -47,7 +48,9 @@ export function LanguageToggle() {
             data-umami-event="language-switch"
             data-umami-event-lang={l}
           >
-            {flags[l]} {labels[l]}
+            <span className="text-base leading-none">{flags[l]}</span>
+            <span className="flex-1">{labels[l]}</span>
+            {l === lang && <Check className="text-fg" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

@@ -53,7 +53,7 @@ export async function AppSidebar() {
         <ZoneLink href={localePath(locale, "/")} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
           {/* Marca da Aguiar Labs. O PNG tem fundo branco opaco, então mora
               numa ficha clara (bg-plate), igual aos logos de projeto. */}
-          <Image src="/aguiarlabs.png" alt="Aguiar Labs" width={28} height={28} className="size-7 rounded-lg border border-line bg-plate object-cover" />
+          <Image src="/aguiarlabs.png" alt="Aguiar Labs" width={28} height={28} className="intro-logo size-7 rounded-lg border border-line bg-plate object-cover" />
           <span className="text-[15px] font-semibold tracking-tight text-fg">Vinicius Aguiar</span>
         </ZoneLink>
         <SearchButton label={t(locale, { pt: "Buscar", en: "Search", es: "Buscar", jp: "検索", fr: "Rechercher" })} />

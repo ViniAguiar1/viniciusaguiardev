@@ -6,7 +6,10 @@ import { MARK_SUBPATHS } from "@/components/aguiar-labs-mark-paths"
  *  decorativa: o conteúdo já está no HTML por baixo. */
 export function IntroSplash() {
   return (
-    <div aria-hidden className="intro-splash fixed inset-0 z-[60] items-center justify-center bg-canvas">
+    // display:none inline é o padrão seguro: se o CSS da abertura não carregar
+    // (cache velho do Turbopack em dev, CSS bloqueado), a tela nunca cobre o
+    // site. Só a regra com !important em globals.css a mostra.
+    <div aria-hidden style={{ display: "none" }} className="intro-splash fixed inset-0 z-[60] items-center justify-center bg-canvas">
       <div className="flex flex-col items-center gap-5">
         <svg viewBox="0 0 1024 1024" className="intro-mark size-40 text-fg sm:size-52">
           {/* Contorno: cada trecho se desenha (pathLength=1 deixa o dash

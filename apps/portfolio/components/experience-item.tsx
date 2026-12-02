@@ -31,7 +31,7 @@ export function ExperienceItem({ experience, locale }: ExperienceItemProps) {
 
       <div className="flex flex-wrap gap-1.5">
         {stack.map((tech) => (
-          <span key={tech} className="border border-line bg-surface px-2 py-0.5 text-xs">
+          <span key={tech} className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs">
             {tech}
           </span>
         ))}

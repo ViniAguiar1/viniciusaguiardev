@@ -2,6 +2,7 @@ import { getAllPosts } from "@/lib/posts"
 import { cn, MONO_CHIP } from "@repo/ui/utils"
 import Link from "next/link"
 import Image from "next/image"
+import { ArrowUp } from "lucide-react"
 import { getDictionary, getLocale, t } from "@repo/i18n/server"
 import { localePath } from "@repo/i18n"
 import { JsonLd } from "@/components/json-ld"
@@ -36,13 +37,45 @@ export default async function Home() {
         }}
       />
 
-      {/* O hero saiu a pedido do Vinicius (2026-09-20): a sidebar já mostra
-          nome e cargo, então repetir os dois no topo da coluna era a
-          redundância mais visível da página. Sobra só o h1 acessível — a home
-          precisa de exatamente um, e sem ele os h2 das seções abaixo ficam
-          pendurados em nada. dict.home.title/subtitle/description seguem
-          alimentando metadata e JSON-LD. */}
-      <h1 className="sr-only">{dict.home.title}</h1>
+      {/* O hero antigo (nome e cargo) saiu em 2026-09-20 por repetir a
+          sidebar. Este é outro: a porta de entrada do agente. Um GET simples
+          para /agente?q=…, sem JS — a página do agente envia a pergunta. O h1
+          continua único na página. */}
+      <section className="mb-20 pt-6 sm:pt-12">
+        <h1 className="sr-only">{dict.home.title}</h1>
+        <p aria-hidden className="max-w-2xl font-serif text-fg leading-[1.02] tracking-[-0.01em] [font-size:clamp(2.5rem,5.5vw,4.25rem)]">
+          {dict.agent.heading}
+        </p>
+        <p className="mt-4 max-w-xl text-mu">{dict.agent.subtitle}</p>
+        <form action={localePath(locale, "/agente")} method="get" className="mt-8 max-w-2xl">
+          <div className="flex items-center gap-2 rounded-2xl border border-line bg-card p-2 pl-4 shadow-sm focus-within:border-field transition-colors">
+            <input
+              name="q"
+              required
+              maxLength={2000}
+              autoComplete="off"
+              aria-label={dict.agent.placeholder}
+              placeholder={dict.agent.placeholder}
+              style={{ outline: "none" }}
+              className="min-w-0 flex-1 bg-transparent py-2 text-[15px] placeholder:text-mu"
+            />
+            <button type="submit" aria-label={dict.agent.send} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fg text-canvas">
+              <ArrowUp className="size-4" />
+            </button>
+          </div>
+        </form>
+        <div className="mt-4 flex max-w-2xl flex-wrap gap-2">
+          {dict.agent.suggestions.map((q) => (
+            <Link
+              key={q}
+              href={`${localePath(locale, "/agente")}?q=${encodeURIComponent(q)}`}
+              className="rounded-full border border-line bg-card px-3.5 py-1.5 text-sm text-mu transition-colors hover:border-field hover:text-fg"
+            >
+              {q}
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* ENGINEERING PREVIEW */}
       <FadeIn delay={100}>
@@ -89,7 +122,7 @@ export default async function Home() {
               <Link
                 key={topic.title}
                 href={localePath(locale, `/engenharia?topic=${topic.topicId}`)}
-                className="group border border-line bg-card p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
+                className="rounded-xl group border border-line bg-card p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
               >
                 <svg className="w-5 h-5 text-mu mb-2" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d={topic.icon} />
@@ -119,7 +152,7 @@ export default async function Home() {
 
           {articles.map((article, index) => (
             <FadeIn key={article.slug} delay={Math.min(index * 50, 200)}>
-            <article className="border border-line bg-card flex flex-col min-h-45 transition-[transform,border-color] hover:-translate-y-1 hover:border-field relative cursor-pointer">
+            <article className="rounded-xl border border-line bg-card flex flex-col min-h-45 transition-[transform,border-color] hover:-translate-y-1 hover:border-field relative cursor-pointer">
               <Link
                 href={localePath(locale, `/posts/${article.slug}`)}
                 aria-label={`Ir para ${article.title}`}

@@ -52,6 +52,18 @@ packages/config/    @repo/config — tsconfig base e ESLint compartilhados
 
 `/:locale/roadmap` é uma zona de **outro repositório**, [`ViniAguiar1/roadmap`](https://github.com/ViniAguiar1/roadmap) (open source, clonado em `~/Development/roadmap`, porta 3002), via `roadmapRewrites` / `ROADMAP_ZONE_URL`. Mesmo contrato da `uses` (`assetPrefix: "/roadmap-static"`, `x-zone: roadmap`, robots bloqueado), mas não usa `@repo/*`: tem layout próprio com os tokens copiados. O `pnpm dev` daqui não sobe o roadmap — rode `pnpm dev` no repo dele para `localhost:3000/pt/roadmap` funcionar. Conteúdo do roadmap (tópicos, materiais) se edita lá, não aqui.
 
+## Database (Supabase + Prisma)
+
+Base do agente do portfólio, em `apps/portfolio`. Postgres no Supabase com pgvector (schema `extensions`); Prisma 7 para schema e migrations.
+
+- `prisma/schema.prisma` → client gerado em `lib/generated/prisma` (gitignored, gerado pelo `postinstall` — CI e Vercel não precisam de passo extra). Runtime usa `getDb()` de `lib/db.ts` (`server-only`, adapter-pg), chamado dentro do handler — nunca no topo do módulo: o build importa as rotas e o CI não tem `DATABASE_URL`.
+- Duas URLs: `DATABASE_URL` (transaction pooler 6543, runtime serverless) e `DIRECT_URL` (session pooler 5432, só para a CLI — `prisma.config.ts`). Migration pelo 6543 trava.
+- Migrations: **não** usar `prisma migrate dev` (precisa de shadow DB, que o pooler do Supabase não dá). Fluxo: editar o schema → `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > prisma/migrations/<timestamp>_<nome>/migration.sql` → revisar/completar o SQL → `pnpm db:migrate` (deploy). O diff sempre propõe `DROP INDEX "chunks_embedding_hnsw_idx"` (o Prisma não sabe declarar índice em coluna `Unsupported`): **apague essa linha** antes de aplicar.
+- `chunks.embedding` é `vector(1536)` (`Unsupported` no Prisma): ler e escrever só via `$queryRaw`/`$executeRaw`. Índice HNSW `vector_cosine_ops` — consultar com `<=>`.
+- **Toda tabela nova precisa de `ENABLE ROW LEVEL SECURITY` na migration.** A publishable key vai pro browser e o Supabase expõe `public` via REST; RLS sem policy bloqueia anon. O app acessa como `postgres` (Prisma) ou com a secret key, que ignoram RLS.
+- Corpus do agente: `lib/agent/corpus.ts` (funções puras: posts por seção h2, projetos e experiências, 5 locales; todo trecho começa pelo título do documento) → `pnpm --filter portfolio agent:ingest` (`--dry-run`, `--force`). Só reembeda documento cujo hash mudou e remove o que saiu do repo; rodar de novo após mudar conteúdo em `data/`. Embeddings: OpenAI `text-embedding-3-small` (`lib/agent/embeddings.ts`) — a Anthropic não tem endpoint de embedding; o LLM do agente é Claude (`ANTHROPIC_API_KEY`).
+- Variáveis em `apps/portfolio/.env.example`. Na Vercel: públicas como Config (3 ambientes), `SUPABASE_SECRET_KEY`/`DATABASE_URL`/`DIRECT_URL` como Secret (Production + Preview).
+
 ## Architecture
 
 Next.js 16 App Router portfolio with five locales (PT-BR / EN / ES / JA / FR).
@@ -81,12 +93,13 @@ Typed array in `apps/portfolio/data/projects.ts`. Each project has slug, name, l
 
 ### Layout Structure
 
-Root layout wraps everything in `SidebarProvider` with three zones:
-- **Left:** `AppSidebar` (profile, nav links — hidden below 1024px, opens as drawer on mobile)
-- **Center:** `MobileHeader` (hamburger + search + toggles, visible below 1024px) + page content
-- **Right:** `RightSidebar` (home, search, language/theme toggles — hidden below 1024px)
+`SiteShell` (`packages/shell/src/site-shell.tsx`) is an app layout (reference: usenock.com) built on the shadcn sidebar's `inset` variant:
+- **Left:** `AppSidebar` — Aguiar Labs mark, search pill (⌘K), nav with icons (Início, **Agente**, then grouped Trabalho / Mais), socials and profile at the bottom. Below 1024px it opens as a drawer.
+- **Center:** `SidebarInset` — the floating rounded content panel. `PanelHeader` (sticky) holds the breadcrumb (first path segment after the locale → nav label, via the `sections` map in `SiteShell`), the drawer trigger on mobile, and the language/theme toggles.
 
-Mobile breakpoint is **1024px** (set in `packages/ui/src/hooks/use-mobile.ts`), not the default 768px. This covers tablets and iPads.
+The agent lives at `/[locale]/agente` (`apps/portfolio/components/agent/`), not in the shell: the home hero submits `GET /agente?q=…` and the page sends it once. Two themes (`data-theme` light/dark), both from the tokens in `packages/ui/src/styles/globals.css`.
+
+Mobile breakpoint is **1024px** (set in `packages/ui/src/hooks/use-mobile.ts`), not the default 768px. This covers tablets and iPads. The shadcn `SidebarInset` was patched from `md:` to `lg:` to match.
 
 ### SEO / AEO
 
@@ -98,7 +111,8 @@ The `apps/portfolio/scripts/aeo-check.ts` validates (paths below are relative to
 - `cn()` utility from `@repo/ui/utils` (`packages/ui/src/utils.ts`) (clsx + tailwind-merge) for conditional classes
 - `FadeIn` component wraps sections for scroll-triggered animations (Intersection Observer)
 - `EngineeringTopic` opens content in a right-side Sheet (50% desktop, 100% mobile)
-- `SidebarNavLink` closes the mobile drawer on navigation
+- `SidebarNavLink` wraps shadcn's `SidebarMenuButton` (active pill via `isActive`) and closes the mobile drawer on navigation
+- Corners come from the radius scale (`rounded-md|lg|xl|2xl|full`, derived from `--radius`); `lib/design-system.test.ts` rejects bare `rounded`, `sm`, `3xl` and arbitrary values. Page titles use `font-serif` (Instrument Serif, loaded in each app's layout)
 - Pages use `generateMetadata()` (async, reads locale) instead of static `metadata` export
 
 ### ESLint

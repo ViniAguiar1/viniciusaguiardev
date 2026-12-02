@@ -1,100 +1,110 @@
 import Image from "next/image"
+import { Bot, Code2, FolderKanban, Home, Laptop, UserRound } from "lucide-react"
+import { FaGithub, FaLinkedin, FaWhatsapp } from "react-icons/fa"
 import { getDictionary, getLocale, t } from "@repo/i18n/server"
 import { localePath } from "@repo/i18n"
-
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
 } from "@repo/ui/components/sidebar"
+import { SearchButton } from "./search-button"
 import { SidebarNavLink } from "./sidebar-nav-link"
+import { ZoneLink } from "./zone-link"
 
-import { FaGithub, FaLinkedin, FaWhatsapp } from "react-icons/fa";
+const icon = "size-4"
 
 export async function AppSidebar() {
   const locale = await getLocale()
   const dict = getDictionary(locale)
 
-  const links = [
-    { href: localePath(locale, "/"), label: dict.nav.home },
-    { href: localePath(locale, "/sobre"), label: dict.nav.about },
-    { href: localePath(locale, "/projetos"), label: dict.nav.projects },
-    { href: localePath(locale, "/engenharia"), label: dict.nav.engineering },
-    { href: localePath(locale, "/roadmap"), label: dict.nav.roadmap },
-    { href: localePath(locale, "/uses"), label: dict.nav.uses },
+  // O agente fica logo abaixo do início: é a porta de entrada do site.
+  const primary = [
+    { href: localePath(locale, "/"), label: dict.nav.home, icon: <Home className={icon} /> },
+    { href: localePath(locale, "/agente"), label: dict.nav.agent, icon: <Bot className={icon} /> },
+  ]
+  const groups = [
+    {
+      label: t(locale, { pt: "Trabalho", en: "Work", es: "Trabajo", jp: "仕事", fr: "Travail" }),
+      links: [
+        { href: localePath(locale, "/projetos"), label: dict.nav.projects, icon: <FolderKanban className={icon} /> },
+        { href: localePath(locale, "/engenharia"), label: dict.nav.engineering, icon: <Code2 className={icon} /> },
+        { href: localePath(locale, "/sobre"), label: dict.nav.about, icon: <UserRound className={icon} /> },
+      ],
+    },
+    {
+      label: t(locale, { pt: "Mais", en: "More", es: "Más", jp: "その他", fr: "Plus" }),
+      links: [
+        // Roadmap fora do menu por enquanto; a zona e o rewrite continuam ativos.
+        // { href: localePath(locale, "/roadmap"), label: dict.nav.roadmap, icon: <Map className={icon} /> },
+        { href: localePath(locale, "/uses"), label: dict.nav.uses, icon: <Laptop className={icon} /> },
+      ],
+    },
   ]
 
   return (
-    <Sidebar side="left" className="bg-surface flex flex-col min-w-[320px]">
-      {/* Alinhado à esquerda e dividido por filetes: até aqui a sidebar era o
-          único elemento centralizado e sem estrutura de um site inteiro
-          construído sobre hairlines. */}
-      <SidebarContent className="flex flex-col w-full pt-10 pb-8 px-6">
+    <Sidebar side="left" variant="inset">
+      <SidebarHeader className="gap-3 px-2 pt-3">
+        <ZoneLink href={localePath(locale, "/")} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
+          {/* Marca da Aguiar Labs. O PNG tem fundo branco opaco, então mora
+              numa ficha clara (bg-plate), igual aos logos de projeto. */}
+          <Image src="/aguiarlabs.png" alt="Aguiar Labs" width={28} height={28} className="size-7 rounded-lg border border-line bg-plate object-cover" />
+          <span className="text-[15px] font-semibold tracking-tight text-fg">Vinicius Aguiar</span>
+        </ZoneLink>
+        <SearchButton label={t(locale, { pt: "Buscar", en: "Search", es: "Buscar", jp: "検索", fr: "Rechercher" })} />
+      </SidebarHeader>
 
-        {/* Mesma foto de autor do aguiarlabs, em grayscale com a cor voltando
-            no hover — o mesmo tratamento dos logos de projeto. Aqui não é só
-            coerência: o original tem fundo laranja saturado, que seria o único
-            ponto de cor de um site inteiro em croma zero. */}
-        <span className="group rounded-full overflow-hidden block bg-surface border border-line w-22 h-22">
-          <Image
-            src="/vinicius.webp"
-            alt="Vinicius Aguiar"
-            width={88}
-            height={88}
-            className="object-cover w-full h-full grayscale transition duration-300 group-hover:grayscale-0"
-            priority
-          />
-        </span>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu className="gap-0.5">
+            {primary.map((l) => (
+              <SidebarMenuItem key={l.href}>
+                <SidebarNavLink href={l.href} icon={l.icon}>{l.label}</SidebarNavLink>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+        {groups.map((g) => (
+          <SidebarGroup key={g.label} className="pt-1">
+            <SidebarGroupLabel className="text-mu">{g.label}</SidebarGroupLabel>
+            <SidebarMenu className="gap-0.5">
+              {g.links.map((l) => (
+                <SidebarMenuItem key={l.href}>
+                  <SidebarNavLink href={l.href} icon={l.icon}>{l.label}</SidebarNavLink>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+        {/* Currículo comentado a pedido do Vinicius (2026-09-20). O PDF segue
+            em public/ e dict.nav.curriculum segue traduzida nos 5 locales. */}
+      </SidebarContent>
 
-        {/* Identidade: nome, cargo e empresa como um bloco só. A empresa estava
-            a 22px de distância, sem rótulo e sem filete — tipograficamente não
-            pertencia a nada, e era por isso que lia como linha solta. */}
-        <p className="mt-5 text-[26px] font-light leading-[1.1] tracking-[-0.02em] text-fg">
-          Vinicius Aguiar
-        </p>
-        <p className="mt-1 text-sm text-mu">Senior Product Engineer</p>
-        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-mu">
-          Aguiar Labs
-        </p>
-
-        <div className="my-6 h-px bg-line" />
-
-        <p className="mb-3.5 font-mono text-[10px] uppercase tracking-[0.18em] text-mu">
-          {t(locale, { pt: "Navegação", en: "Navigation", es: "Navegación", jp: "ナビゲーション", fr: "Navigation" })}
-        </p>
-
-        <nav className="flex flex-col gap-2.5">
-          {links.map((link) => (
-            <SidebarNavLink key={link.href} href={link.href} className="text-[15px]">
-              {link.label}
-            </SidebarNavLink>
-          ))}
-          {/* Currículo comentado a pedido do Vinicius (2026-09-20). O PDF
-              segue em public/ e a chave dict.nav.curriculum segue traduzida
-              nos 5 locales — basta descomentar para voltar. */}
-          {/* <SidebarNavLink href="/Curriculo-Vinicius-Aguiar.pdf" className="text-[15px]" download data-umami-event="cv-download" data-umami-event-source="sidebar">
-            {dict.nav.curriculum}
-          </SidebarNavLink> */}
-        </nav>
-
-        {/* mt-auto: a trilha tem altura de tela inteira e o conteúdo ocupava
-            só a metade de cima. Ancorar o social no rodapé usa esse vazio em
-            vez de deixá-lo no meio. */}
-        <div className="mt-auto pt-8">
-          <div className="mb-5 h-px bg-line" />
-          <div className="flex items-center gap-5">
-            <a href="https://github.com/ViniAguiar1" target="_blank" aria-label="GitHub" rel="noopener">
-              <FaGithub className="w-5 h-5 text-mu hover:text-fg transition-colors" />
-            </a>
-            <a href="https://www.linkedin.com/in/viniciusaguiar-araujo/" target="_blank" aria-label="LinkedIn" rel="noopener">
-              <FaLinkedin className="w-5 h-5 text-mu hover:text-fg transition-colors" />
-            </a>
-            <a href="https://wa.me/5511915369113?text=Olá!%20Vim%20pelo%20seu%20site." target="_blank" aria-label="WhatsApp" rel="noopener">
-              <FaWhatsapp className="w-5 h-5 text-mu hover:text-fg transition-colors" />
-            </a>
+      <SidebarFooter className="gap-3 px-2 pb-3">
+        <div className="flex items-center gap-4 px-2 text-mu">
+          <a href="https://github.com/ViniAguiar1" target="_blank" aria-label="GitHub" rel="noopener" className="hover:text-fg transition-colors">
+            <FaGithub className="size-4" />
+          </a>
+          <a href="https://www.linkedin.com/in/viniciusaguiar-araujo/" target="_blank" aria-label="LinkedIn" rel="noopener" className="hover:text-fg transition-colors">
+            <FaLinkedin className="size-4" />
+          </a>
+          <a href="https://wa.me/5511915369113?text=Olá!%20Vim%20pelo%20seu%20site." target="_blank" aria-label="WhatsApp" rel="noopener" className="hover:text-fg transition-colors">
+            <FaWhatsapp className="size-4" />
+          </a>
+        </div>
+        <div className="flex items-center gap-2.5 border-t border-line px-1.5 pt-3">
+          <Image src="/vinicius.webp" alt="Vinicius Aguiar" width={32} height={32} className="size-8 rounded-full object-cover" priority />
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-sm font-medium text-fg">Vinicius Aguiar</p>
+            <p className="truncate text-xs text-mu">Senior Product Engineer · Applied AI</p>
           </div>
         </div>
-
-      </SidebarContent>
+      </SidebarFooter>
     </Sidebar>
   )
 }

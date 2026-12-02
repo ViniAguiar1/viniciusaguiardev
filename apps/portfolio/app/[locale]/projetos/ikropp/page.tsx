@@ -357,13 +357,13 @@ export default async function IKroppPage() {
         {/* Header */}
         <FadeIn>
           <header className="mb-12">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg bg-surface border border-line px-2.5 py-1 mb-4">
+            <span className="rounded-md inline-flex items-center gap-1.5 text-xs font-medium text-fg bg-surface border border-line px-2.5 py-1 mb-4">
               {c.badge}
             </span>
 
             <div className="flex items-center gap-4 mb-4">
               <ProjectLogo src="/images/ikropp.png" name="iKropp" size={56} />
-              <h1 className="font-medium leading-[1.05] tracking-[-0.025em] text-fg [font-size:clamp(1.875rem,3.6vw,3rem)]">
+              <h1 className="font-serif font-normal leading-[1.02] tracking-[-0.01em] text-fg [font-size:clamp(2.25rem,4.4vw,3.5rem)]">
                 {c.title}
               </h1>
             </div>
@@ -416,7 +416,7 @@ export default async function IKroppPage() {
               {c.challenges.map((challenge, i) => (
                 <div
                   key={i}
-                  className="border border-line bg-card p-5"
+                  className="rounded-xl border border-line bg-card p-5"
                 >
                   <div className="flex items-start gap-3">
                     <span className="flex-shrink-0 w-7 h-7 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center mt-0.5">
@@ -447,7 +447,7 @@ export default async function IKroppPage() {
               {c.stats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="border border-line bg-card p-4 text-center"
+                  className="rounded-xl border border-line bg-card p-4 text-center"
                 >
                   <div className="text-2xl font-bold">{stat.value}</div>
                   <div className="text-xs text-mu mt-1">
@@ -494,7 +494,7 @@ export default async function IKroppPage() {
               {c.stackItems.map((tech) => (
                 <span
                   key={tech}
-                  className="px-3 py-1.5 text-xs font-medium border border-line bg-card"
+                  className="rounded-md px-3 py-1.5 text-xs font-medium border border-line bg-card"
                 >
                   {tech}
                 </span>

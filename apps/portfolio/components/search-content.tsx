@@ -128,7 +128,7 @@ export function SearchContent({ posts, projects, locale, labels }: SearchContent
           placeholder={labels.placeholder}
           aria-label={labels.placeholder}
           autoFocus
-          className="w-full border border-field bg-surface pl-11 pr-4 py-3.5 text-sm text-fg placeholder:text-mu outline-none transition-colors focus:border-fg"
+          className="rounded-xl w-full border border-field bg-surface pl-11 pr-4 py-3.5 text-sm text-fg placeholder:text-mu outline-none transition-colors focus:border-fg"
         />
       </div>
 
@@ -148,10 +148,10 @@ export function SearchContent({ posts, projects, locale, labels }: SearchContent
               <Link
                 key={post.slug}
                 href={localePath(safeLocale, `/posts/${post.slug}`)}
-                className="group flex items-start gap-4 border border-line bg-card p-4 transition-colors hover:border-field"
+                className="rounded-xl group flex items-start gap-4 border border-line bg-card p-4 transition-colors hover:border-field"
               >
                 {post.cover ? (
-                  <div className="relative flex-shrink-0 w-[72px] aspect-video overflow-hidden border border-line">
+                  <div className="rounded-md relative flex-shrink-0 w-[72px] aspect-video overflow-hidden border border-line">
                     <Image
                       src={`/blog/${post.slug}/cover.webp`}
                       alt=""
@@ -182,7 +182,7 @@ export function SearchContent({ posts, projects, locale, labels }: SearchContent
               <Link
                 key={project.slug}
                 href={destinoProjeto(project)}
-                className="group flex items-center gap-4 border border-line bg-card p-4 transition-colors hover:border-field"
+                className="rounded-xl group flex items-center gap-4 border border-line bg-card p-4 transition-colors hover:border-field"
               >
                 <ProjectLogo src={project.logo} name={project.name} size={40} />
                 <div className="min-w-0 flex-1">

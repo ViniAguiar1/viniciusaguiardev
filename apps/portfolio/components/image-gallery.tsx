@@ -46,7 +46,7 @@ export function ImageGallery({ images }: ImageGalleryProps) {
       </div>
 
       {/* Main image */}
-      <div className="flex-1 border border-line overflow-hidden">
+      <div className="rounded-xl flex-1 border border-line overflow-hidden">
         <Image
           src={images[active].src}
           alt={images[active].alt}

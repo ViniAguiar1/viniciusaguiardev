@@ -46,7 +46,7 @@ export function ProjectsGrid({ projects, locale }: ProjectsGridProps) {
               onClick={() => setSelected(project)}
               data-umami-event="project-click"
               data-umami-event-project={project.name}
-              className="group mb-3 scroll-mt-20 break-inside-avoid border border-line bg-card p-5 flex flex-col text-left w-full transition-colors hover:border-field cursor-pointer"
+              className="rounded-xl group mb-3 scroll-mt-20 break-inside-avoid border border-line bg-card p-5 flex flex-col text-left w-full transition-colors hover:border-field cursor-pointer"
             >
               <div className="flex items-start gap-4">
                 {/* Ficha clara e logo em cor cheia. A versão anterior era
@@ -90,13 +90,13 @@ export function ProjectsGrid({ projects, locale }: ProjectsGridProps) {
                   {stack.slice(0, STACK_VISIVEL).map((tech) => (
                     <span
                       key={tech}
-                      className="border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-mu"
+                      className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-mu"
                     >
                       {tech}
                     </span>
                   ))}
                   {stack.length > STACK_VISIVEL ? (
-                    <span className="border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-mu">
+                    <span className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-mu">
                       +{stack.length - STACK_VISIVEL}
                     </span>
                   ) : null}

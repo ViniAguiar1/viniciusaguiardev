@@ -26,7 +26,7 @@ export default async function SobrePage() {
         <SectionEyebrow index="01">
             {t(locale, { pt: "Sobre", en: "About", es: "Acerca", jp: "プロフィール", fr: "À propos" })}
           </SectionEyebrow>
-          <h1 className="font-medium leading-[1.05] tracking-[-0.025em] text-fg [font-size:clamp(1.875rem,3.6vw,3rem)]">{dict.about.title}</h1>
+          <h1 className="font-serif font-normal leading-[1.02] tracking-[-0.01em] text-fg [font-size:clamp(2.25rem,4.4vw,3.5rem)]">{dict.about.title}</h1>
         <p className="text-mu mt-2">{dict.about.subtitle}</p>
       </header>
 

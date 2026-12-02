@@ -83,22 +83,34 @@ describe("paleta", () => {
   })
 })
 
-// rounded-full é permitido: pontos, avatares e a foto de perfil são
-// formas redondas por natureza. O aguiarlabs mantém rounded-full no
-// ponto de 6px do StatusStrip.
-const BOXY_ROUNDED = /\brounded(?!-full)(?!-none)(?:-(?:sm|md|lg|xl|2xl|3xl))?\b/g
+// Escala de cantos (packages/ui/src/styles/globals.css, derivada de
+// --radius): md, lg, xl, 2xl e full, também nas formas direcionais
+// (rounded-t-2xl). Fica de fora o que foge da escala: `rounded` sem tamanho
+// (4px fixo do Tailwind, não segue --radius), sm, 3xl e valores arbitrários.
+const OFF_SCALE_ROUNDED = /\brounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(?:sm|3xl|\[[^\]]+\]))?(?![\w-])/g
+const ON_SCALE = /-(?:md|lg|xl|2xl|full|none)$/
 
 describe("cantos", () => {
-  it("nenhuma caixa arredondada em app/ e components/", () => {
+  it("só cantos da escala em app/ e components/", () => {
     const offenders: string[] = []
     for (const dir of SCAN_DIRS) {
       for (const rel of collectFiles(dir)) {
         const src = fs.readFileSync(path.join(ROOT, rel), "utf-8")
-        const hits = src.match(BOXY_ROUNDED)
-        if (hits) offenders.push(`${rel}: ${[...new Set(hits)].sort().join(", ")}`)
+        const hits = (src.match(OFF_SCALE_ROUNDED) ?? []).filter((h) => !ON_SCALE.test(h))
+        if (hits.length) offenders.push(`${rel}: ${[...new Set(hits)].sort().join(", ")}`)
       }
     }
     expect(offenders).toEqual([])
+  })
+
+  it("o regex separa a escala do resto", () => {
+    const off = (cls: string) => (cls.match(OFF_SCALE_ROUNDED) ?? []).filter((h) => !ON_SCALE.test(h))
+    for (const ok of ["rounded-md", "rounded-lg", "rounded-xl", "rounded-2xl", "rounded-full", "lg:rounded-t-2xl", "rounded-none"]) {
+      expect(off(ok), ok).toEqual([])
+    }
+    for (const bad of ["rounded", "rounded-sm", "rounded-3xl", "rounded-[6px]", "rounded-t"]) {
+      expect(off(bad), bad).not.toEqual([])
+    }
   })
 })
 

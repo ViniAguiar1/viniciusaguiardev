@@ -12,6 +12,7 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/sobre", changeFrequency: "monthly", priority: 0.8 },
   { path: "/projetos", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/agente", changeFrequency: "monthly", priority: 0.8 },
   { path: "/engenharia", changeFrequency: "monthly", priority: 0.9 },
   { path: "/roadmap", changeFrequency: "monthly", priority: 0.7 },
   { path: "/uses", changeFrequency: "monthly", priority: 0.6 },

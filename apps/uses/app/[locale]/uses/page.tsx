@@ -468,7 +468,7 @@ export default async function UsesPage() {
   return (
     <div className="w-full max-w-5xl mx-auto px-4 py-12">
       <header className="mb-10">
-        <h1 className="font-medium leading-[1.05] tracking-[-0.025em] text-fg [font-size:clamp(1.875rem,3.6vw,3rem)]">
+        <h1 className="font-serif font-normal leading-[1.02] tracking-[-0.01em] text-fg [font-size:clamp(2.25rem,4.4vw,3.5rem)]">
           {t(locale, { pt: "Ferramentas. Apps. Setup.", en: "Tools. Apps. Setup.", es: "Herramientas. Apps. Setup.", jp: "ツール。アプリ。セットアップ。", fr: "Outils. Apps. Setup." })}
         </h1>
         <p className="text-mu mt-2 max-w-2xl">

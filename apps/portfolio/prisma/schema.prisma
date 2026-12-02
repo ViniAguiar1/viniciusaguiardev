@@ -1,0 +1,121 @@
+// Base do agente do portfólio. A URL de conexão fica em prisma.config.ts
+// (CLI) e em lib/db.ts (runtime, via adapter-pg no transaction pooler).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SourceType {
+  post
+  project
+  experience
+  page
+}
+
+enum MessageRole {
+  user
+  assistant
+  tool
+}
+
+/// Uma peça de conteúdo do site num locale: um post, um projeto, uma
+/// experiência. A ingestão reescreve a peça só quando o hash muda.
+model Document {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceType  SourceType @map("source_type")
+  slug        String
+  locale      String
+  title       String
+  url         String
+  contentHash String     @map("content_hash")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  chunks      Chunk[]
+
+  @@unique([sourceType, slug, locale])
+  @@index([locale])
+  @@map("documents")
+}
+
+/// Trecho recuperável de um Document. O embedding é pgvector (1536 dims,
+/// text-embedding-3-small); o Prisma não o tipa, então leitura e escrita da
+/// coluna passam por SQL cru. Índice HNSW criado na migration.
+model Chunk {
+  id         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String                       @map("document_id") @db.Uuid
+  document   Document                     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  ordinal    Int
+  heading    String?
+  content    String
+  tokenCount Int                          @map("token_count")
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([documentId, ordinal])
+  @@map("chunks")
+}
+
+/// Uma sessão de chat de um visitante anônimo. `visitorId` é um hash, nunca
+/// IP cru.
+model Conversation {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  visitorId String    @map("visitor_id")
+  locale    String
+  metadata  Json      @default("{}")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  messages  Message[]
+  leads     Lead[]
+
+  @@index([visitorId])
+  @@index([createdAt])
+  @@map("conversations")
+}
+
+/// Um item do histórico da API, na ordem `seq`. `blocks` é o `content` exato
+/// que a API devolveu ou recebeu (thinking com assinatura, tool_use,
+/// tool_result) e é o que se reenvia: o Opus 5.5 amarra os blocos de
+/// raciocínio à conversa, e editar o histórico invalida todos os seguintes.
+/// Só se acrescenta, nunca se edita. `content` é o texto plano, para leitura
+/// e métricas. role `tool` = mensagem de usuário com os tool_results.
+/// `feedback`: 1 (útil), -1 (não útil), null (sem voto).
+model Message {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  seq            Int
+  role           MessageRole
+  content        String
+  blocks         Json
+  toolCalls      Json?        @map("tool_calls")
+  model          String?
+  inputTokens    Int?         @map("input_tokens")
+  outputTokens   Int?         @map("output_tokens")
+  latencyMs      Int?         @map("latency_ms")
+  feedback       Int?         @db.SmallInt
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([conversationId, seq])
+  @@map("messages")
+}
+
+/// Contato deixado por um visitante, pela ferramenta do agente ou por um
+/// formulário.
+model Lead {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String?       @map("conversation_id") @db.Uuid
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  name           String
+  email          String
+  company        String?
+  message        String?
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@map("leads")
+}

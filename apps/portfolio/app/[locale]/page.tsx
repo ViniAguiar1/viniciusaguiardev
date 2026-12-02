@@ -27,7 +27,7 @@ export default async function Home() {
           author: {
             "@type": "Person",
             name: "Vinicius Aguiar",
-            jobTitle: "Senior Product Engineer",
+            jobTitle: "Senior Product Engineer · Applied AI Engineer",
             url: "https://viniciusaguiardev.com.br",
             sameAs: [
               "https://github.com/ViniAguiar1",
@@ -72,6 +72,40 @@ export default async function Home() {
               className="rounded-full border border-line bg-card px-3.5 py-1.5 text-sm text-mu transition-colors hover:border-field hover:text-fg"
             >
               {q}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Resultados: cada número leva à página que o comprova. Vox: dados de
+          02/12/2026 (data/vox-case.ts); Chattie: post do inbox. */}
+      <section className="mb-20" aria-label={t(locale, { pt: "Resultados", en: "Results", es: "Resultados", jp: "成果", fr: "Résultats" })}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            {
+              value: t(locale, { pt: "97–100%", en: "97–100%", es: "97–100%", jp: "97〜100%", fr: "97–100 %" }),
+              label: t(locale, { pt: "de aprovação nos evals do agente de IA da Vox", en: "pass rate on the Vox AI agent's evals", es: "de aprobación en los evals del agente de IA de Vox", jp: "Vox AIエージェントの評価合格率", fr: "de réussite aux evals de l'agent IA de Vox" }),
+              href: localePath(locale, "/projetos/vox-pet-digital"),
+            },
+            {
+              value: t(locale, { pt: "−50%", en: "−50%", es: "−50%", jp: "−50%", fr: "−50 %" }),
+              label: t(locale, { pt: "custo por resposta de LLM com prompt caching", en: "LLM cost per response with prompt caching", es: "costo por respuesta de LLM con prompt caching", jp: "プロンプトキャッシュによるLLM応答あたりコスト", fr: "coût LLM par réponse avec le prompt caching" }),
+              href: localePath(locale, "/projetos/vox-pet-digital"),
+            },
+            {
+              value: t(locale, { pt: "R$ 372 mil", en: "R$372k", es: "R$ 372 mil", jp: "37.2万レアル", fr: "372 k R$" }),
+              label: t(locale, { pt: "processados em 30 dias no ERP que construí sozinho", en: "processed in 30 days on the ERP I built alone", es: "procesados en 30 días en el ERP que construí solo", jp: "1人で構築したERPで直近30日に処理された金額", fr: "traités en 30 jours sur l'ERP que j'ai construit seul" }),
+              href: localePath(locale, "/projetos/vox-pet-digital"),
+            },
+            {
+              value: "~400x",
+              label: t(locale, { pt: "menos payload no inbox da Chattie (6,7 MB → 19 KB)", en: "smaller payload on Chattie's inbox (6.7 MB → 19 KB)", es: "menos payload en el inbox de Chattie (6,7 MB → 19 KB)", jp: "Chattieのインボックスのペイロード削減（6.7MB → 19KB）", fr: "de payload en moins sur l'inbox de Chattie (6,7 MB → 19 KB)" }),
+              href: localePath(locale, "/posts/inbox-cursor-pagination-virtualization"),
+            },
+          ].map((r) => (
+            <Link key={r.label} href={r.href} className="group rounded-xl border border-line bg-card p-4 transition-colors hover:border-field">
+              <p className="text-2xl font-semibold tracking-tight tabular-nums text-fg">{r.value}</p>
+              <p className="mt-1 text-xs leading-snug text-mu group-hover:text-fg transition-colors">{r.label}</p>
             </Link>
           ))}
         </div>

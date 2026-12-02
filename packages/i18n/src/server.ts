@@ -92,10 +92,10 @@ const pt: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer que constrói interfaces rápidas e escaláveis para SaaS em produção — React, Next.js e performance engineering.",
+      "Senior Product Engineer e Applied AI Engineer: construo SaaS do zero até produção e agentes de IA que executam ações reais.",
 
     description:
-      "TypeScript de ponta a ponta. Capacidade full-stack como diferencial: pagamentos, arquitetura multi-tenant e IA operando em produtos reais.",
+      "TypeScript de ponta a ponta. Agentes com ferramentas, evals, RAG e custo de LLM sob controle, dentro de produtos que mexem com dinheiro, estoque e nota fiscal.",
 
     ctaAbout: "Sobre mim",
     ctaResume: "Download CV",
@@ -166,10 +166,10 @@ const en: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer building fast, scalable interfaces for production SaaS — React, Next.js and performance engineering.",
+      "Senior Product Engineer and Applied AI Engineer: I build SaaS from zero to production and AI agents that take real actions.",
 
     description:
-      "TypeScript end to end. Full-stack range as a differentiator: payments, multi-tenant architecture and AI running in real products.",
+      "TypeScript end to end. Tool-using agents, evals, RAG and LLM cost under control, inside products that handle money, inventory and invoices.",
 
     ctaAbout: "About me",
     ctaResume: "Download Resume",
@@ -240,10 +240,10 @@ const es: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer que construye interfaces rápidas y escalables para SaaS en producción — React, Next.js y performance engineering.",
+      "Senior Product Engineer y Applied AI Engineer: construyo SaaS de cero a producción y agentes de IA que ejecutan acciones reales.",
 
     description:
-      "TypeScript de punta a punta. Capacidad full-stack como diferencial: pagos, arquitectura multi-tenant e IA operando en productos reales.",
+      "TypeScript de punta a punta. Agentes con herramientas, evals, RAG y costo de LLM bajo control, dentro de productos que manejan dinero, inventario y facturas.",
 
     ctaAbout: "Sobre mí",
     ctaResume: "Descargar CV",
@@ -314,10 +314,10 @@ const jp: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "本番SaaSのための高速でスケーラブルなインターフェースを構築するシニアプロダクトエンジニア — React、Next.js、パフォーマンスエンジニアリング。",
+      "シニアプロダクトエンジニア兼Applied AIエンジニア。SaaSをゼロから本番まで構築し、実際に操作を実行するAIエージェントを作る。",
 
     description:
-      "TypeScriptをエンドツーエンドで。フルスタック対応力が強み — 実プロダクトで稼働する決済、マルチテナントアーキテクチャ、AI。",
+      "エンドツーエンドでTypeScript。お金・在庫・インボイスを扱うプロダクトの中で、ツールを使うエージェント、評価、RAG、LLMコストの管理まで担う。",
 
     ctaAbout: "プロフィール",
     ctaResume: "CVをダウンロード",
@@ -388,10 +388,10 @@ const fr: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer qui construit des interfaces rapides et scalables pour des SaaS en production — React, Next.js et performance engineering.",
+      "Senior Product Engineer et Applied AI Engineer : je construis des SaaS de zéro jusqu'à la production et des agents IA qui exécutent de vraies actions.",
 
     description:
-      "TypeScript de bout en bout. Une polyvalence full-stack comme atout : paiements, architecture multi-tenant et IA en production.",
+      "TypeScript de bout en bout. Des agents avec outils, des evals, du RAG et un coût LLM maîtrisé, dans des produits qui manipulent argent, stock et factures.",
 
     ctaAbout: "À propos",
     ctaResume: "Télécharger le CV",

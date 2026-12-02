@@ -50,9 +50,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!isLocale(rawLocale)) return {}
   const locale: Locale = rawLocale
 
-  const title = t(locale, { pt: "Vinicius Aguiar — Senior Product Engineer | React, Next.js & Performance Engineering", en: "Vinicius Aguiar — Senior Product Engineer | React, Next.js & Performance Engineering", es: "Vinicius Aguiar — Senior Product Engineer | React, Next.js & Performance Engineering", jp: "Vinicius Aguiar — シニアプロダクトエンジニア | React・Next.js・パフォーマンスエンジニアリング", fr: "Vinicius Aguiar — Senior Product Engineer | React, Next.js & Performance Engineering" })
+  const title = t(locale, { pt: "Vinicius Aguiar — Senior Product Engineer | Applied AI, agentes de LLM e Next.js", en: "Vinicius Aguiar — Senior Product Engineer | Applied AI, LLM agents & Next.js", es: "Vinicius Aguiar — Senior Product Engineer | Applied AI, agentes de LLM y Next.js", jp: "Vinicius Aguiar — シニアプロダクトエンジニア | Applied AI・LLMエージェント・Next.js", fr: "Vinicius Aguiar — Senior Product Engineer | Applied AI, agents LLM et Next.js" })
 
-  const description = t(locale, { pt: "Senior Product Engineer — React, Next.js, TypeScript e performance engineering em SaaS de produção. Capacidade full-stack como diferencial: pagamentos, multi-tenant e IA.", en: "Senior Product Engineer — React, Next.js, TypeScript and performance engineering on production SaaS. Full-stack range as a differentiator: payments, multi-tenant and AI.", es: "Senior Product Engineer — React, Next.js, TypeScript y performance engineering en SaaS de producción. Capacidad full-stack como diferencial: pagos, multi-tenant e IA.", jp: "シニアプロダクトエンジニア — React、Next.js、TypeScript、本番SaaSのパフォーマンスエンジニアリング。決済、マルチテナント、AIまで扱えるフルスタック力が強み。", fr: "Senior Product Engineer — React, Next.js, TypeScript et performance engineering sur des SaaS en production. Une polyvalence full-stack comme atout : paiements, multi-tenant et IA." })
+  const description = t(locale, { pt: "Senior Product Engineer e Applied AI Engineer. Construo SaaS do zero até produção e agentes de IA que executam ações reais, com evals, RAG e custo sob controle. TypeScript, Next.js e Postgres.", en: "Senior Product Engineer and Applied AI Engineer. I build SaaS from zero to production and AI agents that take real actions, with evals, RAG and cost under control. TypeScript, Next.js and Postgres.", es: "Senior Product Engineer y Applied AI Engineer. Construyo SaaS de cero a producción y agentes de IA que ejecutan acciones reales, con evals, RAG y costo bajo control. TypeScript, Next.js y Postgres.", jp: "シニアプロダクトエンジニア兼Applied AIエンジニア。SaaSをゼロから本番まで構築し、評価・RAG・コスト管理を備えた、実際に操作を実行するAIエージェントを作る。TypeScript、Next.js、Postgres。", fr: "Senior Product Engineer et Applied AI Engineer. Je construis des SaaS de zéro jusqu'à la production et des agents IA qui exécutent de vraies actions, avec evals, RAG et coûts maîtrisés. TypeScript, Next.js et Postgres." })
 
   const ogLocale = localeToOgLocale(locale)
 
@@ -77,14 +77,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
           url: "/og-image.png",
           width: 1200,
           height: 630,
-          alt: "Vinicius Aguiar — Senior Product Engineer | React, Next.js & Performance Engineering",
+          alt: "Vinicius Aguiar — Senior Product Engineer | Applied AI",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description: t(locale, { pt: "Senior Product Engineer — React, Next.js e performance engineering em SaaS de produção.", en: "Senior Product Engineer — React, Next.js and performance engineering on production SaaS.", es: "Senior Product Engineer — React, Next.js y performance engineering en SaaS de producción.", jp: "シニアプロダクトエンジニア — React、Next.js、本番SaaSのパフォーマンスエンジニアリング。", fr: "Senior Product Engineer — React, Next.js et performance engineering sur des SaaS en production." }),
+      description,
       images: ["/og-image.png"],
     },
   }

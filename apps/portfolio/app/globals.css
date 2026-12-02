@@ -69,12 +69,8 @@ html[data-intro="play"] {
   --intro-offset: 1.9s;
 }
 
-.intro-splash {
-  display: none;
-}
-
 html[data-intro="play"] .intro-splash {
-  display: flex;
+  display: flex !important;
   animation: intro-splash-out 0.5s ease-in 1.9s both;
 }
 
@@ -117,7 +113,7 @@ html[data-intro="play"] .intro-logo {
 
 @media (prefers-reduced-motion: reduce) {
   html[data-intro="play"] .intro-splash {
-    display: none;
+    display: none !important;
   }
   html[data-intro="play"] .intro-word,
   html[data-intro="play"] .intro-rise,

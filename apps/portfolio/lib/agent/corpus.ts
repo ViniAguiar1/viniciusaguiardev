@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto"
-import { LOCALES, localePath, type Locale } from "@repo/i18n"
+import { LOCALES, localePath, t, type Locale } from "@repo/i18n"
 import { experiences, type Experience } from "@/data/experiences"
+import { agentEvals, agentEvalsText } from "@/data/agent-evals"
+import { CHATTIE_SNAPSHOT_DATE, chattieCase, chattieCaseSections } from "@/data/chattie-case"
 import { VOX_SNAPSHOT_DATE, voxCase, voxCaseSections } from "@/data/vox-case"
 import { projects, type Project } from "@/data/projects"
 import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
@@ -200,6 +202,32 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
           title,
           url: localePath(locale, "/projetos/vox-pet-digital"),
           chunks: voxCaseSections(locale).map((s) => makeChunk(title, s.heading, s.body)),
+        }),
+      )
+    }
+    {
+      const title = `${chattieCase.metaTitle[locale]} (${CHATTIE_SNAPSHOT_DATE})`
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "case-chattie",
+          locale,
+          title,
+          url: localePath(locale, "/projetos/chattie"),
+          chunks: chattieCaseSections(locale).map((s) => makeChunk(title, s.heading, s.body)),
+        }),
+      )
+    }
+    {
+      const title = `${t(locale, { pt: "Como o agente do site é avaliado", en: "How the site's agent is evaluated", es: "Cómo se evalúa el agente del sitio", jp: "サイトのエージェントの評価方法", fr: "Comment l'agent du site est évalué" })} (${agentEvals.date})`
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "agent-evals",
+          locale,
+          title,
+          url: localePath(locale, "/agente/evals"),
+          chunks: [makeChunk(title, null, agentEvalsText(locale))],
         }),
       )
     }

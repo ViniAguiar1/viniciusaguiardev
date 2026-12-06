@@ -92,7 +92,7 @@ const pt: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer e Applied AI Engineer: construo SaaS do zero até produção e agentes de IA que executam ações reais.",
+      "Applied AI Engineer e Product Engineer: construo SaaS do zero até produção e agentes de IA que executam ações reais.",
 
     description:
       "TypeScript de ponta a ponta. Agentes com ferramentas, evals, RAG e custo de LLM sob controle, dentro de produtos que mexem com dinheiro, estoque e nota fiscal.",
@@ -166,7 +166,7 @@ const en: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer and Applied AI Engineer: I build SaaS from zero to production and AI agents that take real actions.",
+      "Applied AI Engineer and Product Engineer: I build SaaS from zero to production and AI agents that take real actions.",
 
     description:
       "TypeScript end to end. Tool-using agents, evals, RAG and LLM cost under control, inside products that handle money, inventory and invoices.",
@@ -240,7 +240,7 @@ const es: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer y Applied AI Engineer: construyo SaaS de cero a producción y agentes de IA que ejecutan acciones reales.",
+      "Applied AI Engineer y Product Engineer: construyo SaaS de cero a producción y agentes de IA que ejecutan acciones reales.",
 
     description:
       "TypeScript de punta a punta. Agentes con herramientas, evals, RAG y costo de LLM bajo control, dentro de productos que manejan dinero, inventario y facturas.",
@@ -314,7 +314,7 @@ const jp: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "シニアプロダクトエンジニア兼Applied AIエンジニア。SaaSをゼロから本番まで構築し、実際に操作を実行するAIエージェントを作る。",
+      "Applied AIエンジニア兼プロダクトエンジニア。SaaSをゼロから本番まで構築し、実際に操作を実行するAIエージェントを作る。",
 
     description:
       "エンドツーエンドでTypeScript。お金・在庫・インボイスを扱うプロダクトの中で、ツールを使うエージェント、評価、RAG、LLMコストの管理まで担う。",
@@ -388,7 +388,7 @@ const fr: Dictionary = {
     title: "Vinicius Aguiar",
 
     subtitle:
-      "Senior Product Engineer et Applied AI Engineer : je construis des SaaS de zéro jusqu'à la production et des agents IA qui exécutent de vraies actions.",
+      "Applied AI Engineer et Product Engineer : je construis des SaaS de zéro jusqu'à la production et des agents IA qui exécutent de vraies actions.",
 
     description:
       "TypeScript de bout en bout. Des agents avec outils, des evals, du RAG et un coût LLM maîtrisé, dans des produits qui manipulent argent, stock et factures.",

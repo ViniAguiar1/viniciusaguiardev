@@ -41,7 +41,7 @@ export default async function Home() {
           author: {
             "@type": "Person",
             name: "Vinicius Aguiar",
-            jobTitle: "Senior Product Engineer · Applied AI Engineer",
+            jobTitle: "Applied AI Engineer · Product Engineer",
             url: "https://viniciusaguiardev.com.br",
             sameAs: [
               "https://github.com/ViniAguiar1",

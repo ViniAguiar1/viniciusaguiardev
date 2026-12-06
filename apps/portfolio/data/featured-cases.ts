@@ -29,11 +29,11 @@ export const featuredCases: FeaturedCase[] = [
     href: "/projetos/vox-pet-digital",
     pillar: { pt: "Product Engineering & Applied AI", en: "Product Engineering & Applied AI", es: "Product Engineering & Applied AI", jp: "Product Engineering & Applied AI", fr: "Product Engineering & Applied AI" },
     summary: {
-      pt: "ERP vertical para clínicas veterinárias que construí sozinho como CTO, com uma secretária de IA no WhatsApp que agenda, cadastra e consulta preço de verdade.",
-      en: "A vertical ERP for veterinary clinics I built alone as CTO, with a WhatsApp AI receptionist that actually books, registers and quotes prices.",
-      es: "ERP vertical para clínicas veterinarias que construí solo como CTO, con una secretaria de IA en WhatsApp que agenda, registra y cotiza de verdad.",
-      jp: "CTOとして1人で構築した動物病院向けバーティカルERP。WhatsAppのAI受付が実際に予約・登録・料金案内を行う。",
-      fr: "Un ERP vertical pour cliniques vétérinaires que j'ai construit seul en tant que CTO, avec une secrétaire IA sur WhatsApp qui réserve, inscrit et donne les prix pour de vrai.",
+      pt: "ERP vertical para clínicas veterinárias que construí como cofundador e CTO, com uma secretária de IA no WhatsApp que agenda, cadastra e consulta preço de verdade.",
+      en: "A vertical ERP for veterinary clinics I built as co-founder and CTO, with a WhatsApp AI receptionist that actually books, registers and quotes prices.",
+      es: "ERP vertical para clínicas veterinarias que construí como cofundador y CTO, con una secretaria de IA en WhatsApp que agenda, registra y cotiza de verdad.",
+      jp: "共同創業者兼CTOとして構築した動物病院向けバーティカルERP。WhatsAppのAI受付が実際に予約・登録・料金案内を行う。",
+      fr: "Un ERP vertical pour cliniques vétérinaires que j'ai construit en tant que cofondateur et CTO, avec une secrétaire IA sur WhatsApp qui réserve, inscrit et donne les prix pour de vrai.",
     },
     metrics: [
       { value: { pt: "97–100%", en: "97–100%", es: "97–100%", jp: "97〜100%", fr: "97–100 %" }, label: { pt: "evals do agente", en: "agent evals", es: "evals del agente", jp: "エージェント評価", fr: "evals de l'agent" } },

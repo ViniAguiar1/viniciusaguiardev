@@ -18,11 +18,11 @@ export const experiences: Experience[] = [
     company: "Chattie",
     role: { pt: "Product Engineer", en: "Product Engineer", es: "Product Engineer", jp: "プロダクトエンジニア", fr: "Product Engineer" },
     period: {
-      pt: "Jul 2026 — atual · Tempo integral · Remoto",
-      en: "Jul 2026 — present · Full-time · Remote",
-      es: "Jul 2026 — presente · Tiempo completo · Remoto",
-      jp: "2026年7月 — 現在 · フルタイム · リモート",
-      fr: "Juil. 2026 — aujourd'hui · Temps plein · À distance",
+      pt: "Jul 2026 — atual · Contrato (PJ) · Remoto",
+      en: "Jul 2026 — present · Contract · Remote",
+      es: "Jul 2026 — presente · Contrato · Remoto",
+      jp: "2026年7月 — 現在 · 業務委託 · リモート",
+      fr: "Juil. 2026 — aujourd'hui · Contrat · À distance",
     },
     current: true,
     stack: ["Next.js", "React", "TypeScript", "Postgres", "Drizzle", "Anthropic Claude", "Vercel AI SDK", "Stripe"],
@@ -143,7 +143,7 @@ export const experiences: Experience[] = [
   },
   {
     company: "Aguiar Labs",
-    role: { pt: "Senior Software Engineer", en: "Senior Software Engineer", es: "Senior Software Engineer", jp: "シニアソフトウェアエンジニア", fr: "Senior Software Engineer" },
+    role: { pt: "Software Engineer", en: "Software Engineer", es: "Software Engineer", jp: "ソフトウェアエンジニア", fr: "Software Engineer" },
     period: {
       pt: "Abr 2025 — Jul 2026 · Contrato · São Paulo, Brasil · Remoto",
       en: "Apr 2025 — Jul 2026 · Contract · São Paulo, Brazil · Remote",

@@ -102,7 +102,7 @@ export async function AppSidebar() {
           <Image src="/vinicius.webp" alt="Vinicius Aguiar" width={32} height={32} className="size-8 rounded-full object-cover" priority />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-medium text-fg">Vinicius Aguiar</p>
-            <p className="truncate text-xs text-mu">Senior Product Engineer · Applied AI</p>
+            <p className="truncate text-xs text-mu">Applied AI Engineer · Product Engineer</p>
           </div>
         </div>
       </SidebarFooter>

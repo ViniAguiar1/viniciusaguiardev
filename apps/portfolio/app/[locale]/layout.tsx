@@ -50,9 +50,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!isLocale(rawLocale)) return {}
   const locale: Locale = rawLocale
 
-  const title = t(locale, { pt: "Vinicius Aguiar — Applied AI Engineer · Product Engineer | agentes de LLM e Next.js", en: "Vinicius Aguiar — Applied AI Engineer · Product Engineer | LLM agents & Next.js", es: "Vinicius Aguiar — Applied AI Engineer · Product Engineer | agentes de LLM y Next.js", jp: "Vinicius Aguiar — Applied AIエンジニア・プロダクトエンジニア | LLMエージェント・Next.js", fr: "Vinicius Aguiar — Applied AI Engineer · Product Engineer | agents LLM et Next.js" })
+  const title = t(locale, { pt: "Vinicius Aguiar — Engenheiro de Software · IA aplicada | agentes de LLM e Next.js", en: "Vinicius Aguiar — Software Engineer · Applied AI | LLM agents & Next.js", es: "Vinicius Aguiar — Ingeniero de Software · IA aplicada | agentes de LLM y Next.js", jp: "Vinicius Aguiar — ソフトウェアエンジニア・応用AI | LLMエージェント・Next.js", fr: "Vinicius Aguiar — Ingénieur logiciel · IA appliquée | agents LLM et Next.js" })
 
-  const description = t(locale, { pt: "Applied AI Engineer e Product Engineer. Construo SaaS do zero até produção e agentes de IA que executam ações reais, com evals, RAG e custo sob controle. TypeScript, Next.js e Postgres.", en: "Applied AI Engineer and Product Engineer. I build SaaS from zero to production and AI agents that take real actions, with evals, RAG and cost under control. TypeScript, Next.js and Postgres.", es: "Applied AI Engineer y Product Engineer. Construyo SaaS de cero a producción y agentes de IA que ejecutan acciones reales, con evals, RAG y costo bajo control. TypeScript, Next.js y Postgres.", jp: "Applied AIエンジニア兼プロダクトエンジニア。SaaSをゼロから本番まで構築し、評価・RAG・コスト管理を備えた、実際に操作を実行するAIエージェントを作る。TypeScript、Next.js、Postgres。", fr: "Applied AI Engineer et Product Engineer. Je construis des SaaS de zéro jusqu'à la production et des agents IA qui exécutent de vraies actions, avec evals, RAG et coûts maîtrisés. TypeScript, Next.js et Postgres." })
+  const description = t(locale, { pt: "Engenheiro de software focado em IA aplicada. Construo SaaS do zero até produção e agentes de IA que executam ações reais, com evals, RAG e custo sob controle. TypeScript, Next.js e Postgres.", en: "Software engineer focused on applied AI. I build SaaS from zero to production and AI agents that take real actions, with evals, RAG and cost under control. TypeScript, Next.js and Postgres.", es: "Ingeniero de software enfocado en IA aplicada. Construyo SaaS de cero a producción y agentes de IA que ejecutan acciones reales, con evals, RAG y costo bajo control. TypeScript, Next.js y Postgres.", jp: "応用AIに注力するソフトウェアエンジニア。SaaSをゼロから本番まで構築し、評価・RAG・コスト管理を備えた、実際に操作を実行するAIエージェントを作る。TypeScript、Next.js、Postgres。", fr: "Ingénieur logiciel spécialisé en IA appliquée. Je construis des SaaS de zéro jusqu'à la production et des agents IA qui exécutent de vraies actions, avec evals, RAG et coûts maîtrisés. TypeScript, Next.js et Postgres." })
 
   const ogLocale = localeToOgLocale(locale)
 
@@ -77,7 +77,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
           url: "/og-image.png",
           width: 1200,
           height: 630,
-          alt: "Vinicius Aguiar — Applied AI Engineer · Product Engineer",
+          alt: "Vinicius Aguiar — Engenheiro de Software · IA aplicada",
         },
       ],
     },

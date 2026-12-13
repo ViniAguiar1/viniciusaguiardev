@@ -11,6 +11,9 @@ import { SectionEyebrow } from "@repo/ui/components/section-eyebrow"
 import { FeaturedCases } from "@/components/featured-cases"
 import { TypingPlaceholderInput } from "@/components/typing-placeholder-input"
 import { IntroSplash } from "@/components/intro-splash"
+import { OpenToWork } from "@repo/shell/open-to-work"
+import { RecommendationHighlight } from "@/components/recommendations"
+import { RECOMMENDATIONS_URL } from "@/data/recommendations"
 
 // Roda antes do hero pintar (script inline no HTML). Na primeira visita da
 // sessão marca a entrada para tocar; depois que ela acaba, vira "seen" para
@@ -41,7 +44,7 @@ export default async function Home() {
           author: {
             "@type": "Person",
             name: "Vinicius Aguiar",
-            jobTitle: "Applied AI Engineer · Product Engineer",
+            jobTitle: "Software Engineer · Applied AI",
             url: "https://viniciusaguiardev.com.br",
             sameAs: [
               "https://github.com/ViniAguiar1",
@@ -57,6 +60,12 @@ export default async function Home() {
           continua único na página. */}
       <section className="mb-20 pt-6 sm:pt-12">
         <h1 className="sr-only">{dict.home.title}</h1>
+        {/* Selo de vagas e posicionamento: o recrutador entende em 5 segundos
+            quem é, o que faz e se está disponível, antes de interagir com o
+            agente. No mobile a sidebar vira drawer, então isto é o que ele vê. */}
+        <div className="intro-rise mb-6" style={rise(200)}>
+          <OpenToWork />
+        </div>
         <p aria-hidden className="max-w-2xl font-serif text-fg leading-[1.02] tracking-[-0.01em] [font-size:clamp(2.5rem,5.5vw,4.25rem)]">
           {dict.agent.heading.split(" ").map((word, i, words) => (
             <span key={i}>
@@ -65,7 +74,16 @@ export default async function Home() {
             </span>
           ))}
         </p>
-        <p className="intro-rise mt-4 max-w-xl text-mu" style={rise(420)}>{dict.agent.subtitle}</p>
+        <p className="intro-rise mt-5 max-w-2xl text-[17px] leading-relaxed text-fg" style={rise(420)}>
+          {t(locale, {
+            pt: "Vinicius Aguiar, engenheiro de software focado em IA aplicada. Coloca agentes de IA em produção com evals e custo por cliente medidos: num AI SDR com 200+ empresas pagantes e num ERP que processou R$ 372 mil em 30 dias, com Pix Automático.",
+            en: "Vinicius Aguiar, software engineer focused on applied AI. He ships AI agents to production with evals and per-customer cost measured: in an AI SDR with 200+ paying companies and in an ERP that processed R$ 372k in 30 days, with Pix Automático.",
+            es: "Vinicius Aguiar, ingeniero de software enfocado en IA aplicada. Lleva agentes de IA a producción con evals y costo por cliente medidos: en un AI SDR con 200+ empresas que pagan y en un ERP que procesó R$ 372 mil en 30 días, con Pix Automático.",
+            jp: "Vinicius Aguiar、応用AIに注力するソフトウェアエンジニア。評価と顧客ごとのコストを計測しながらAIエージェントを本番に投入：有料企業200社以上のAI SDRと、30日間でR$ 37.2万を処理したERP（Pix Automático対応）。",
+            fr: "Vinicius Aguiar, ingénieur logiciel spécialisé en IA appliquée. Il met des agents IA en production avec evals et coût par client mesurés : dans un AI SDR avec 200+ entreprises payantes et dans un ERP qui a traité 372 000 R$ en 30 jours, avec Pix Automático.",
+          })}
+        </p>
+        <p className="intro-rise mt-2 max-w-xl text-sm text-mu" style={rise(480)}>{dict.agent.subtitle}</p>
         <form action={localePath(locale, "/agente")} method="get" className="intro-rise mt-8 max-w-2xl" style={rise(520)}>
           <div className="flex items-center gap-2 rounded-2xl border border-line bg-card p-2 pl-4 shadow-sm focus-within:border-field transition-colors">
             <TypingPlaceholderInput
@@ -102,6 +120,19 @@ export default async function Home() {
         </h2>
         <FeaturedCases locale={locale} cta={t(locale, { pt: "Ver case", en: "View case", es: "Ver caso", jp: "ケースを見る", fr: "Voir le projet" })} />
       </section>
+
+      {/* Prova social logo depois dos cases, em carrossel que começa pela do
+          engenheiro sênior do Mercado Livre: fala direto com o público que o
+          site mira. O carrossel já mostra todos os trechos (os mesmos do
+          /sobre), então o link leva ao texto completo no LinkedIn. */}
+      <FadeIn>
+        <section className="mb-20">
+          <RecommendationHighlight locale={locale} />
+          <a href={RECOMMENDATIONS_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm text-mu underline-offset-4 transition hover:text-fg hover:underline">
+            {t(locale, { pt: "Ler as recomendações completas no LinkedIn", en: "Read the full recommendations on LinkedIn", es: "Leer las recomendaciones completas en LinkedIn", jp: "推薦の全文をLinkedInで読む", fr: "Lire les recommandations complètes sur LinkedIn" })} →
+          </a>
+        </section>
+      </FadeIn>
 
       {/* ENGINEERING PREVIEW */}
       <FadeIn delay={100}>

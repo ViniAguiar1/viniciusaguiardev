@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./zones": "./src/zones.ts",
+    "./availability": "./src/availability.ts",
     "./*": "./src/*.tsx"
   },
   "scripts": {

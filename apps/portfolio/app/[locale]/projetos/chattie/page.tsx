@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { HireCta } from "@/components/hire-cta"
 import { ArrowUpRight, ChevronLeft, Sparkle } from "lucide-react"
 import { getLocale, t } from "@repo/i18n/server"
 import { localePath, buildAlternates } from "@repo/i18n"
@@ -186,6 +187,7 @@ export default async function ChattiePage() {
             </Link>
           </div>
         </FadeIn>
+        <HireCta />
       </div>
     </SlideInPage>
   )

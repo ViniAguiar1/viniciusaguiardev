@@ -6,6 +6,8 @@ import { CHATTIE_SNAPSHOT_DATE, chattieCase, chattieCaseSections } from "@/data/
 import { VOX_SNAPSHOT_DATE, voxCase, voxCaseSections } from "@/data/vox-case"
 import { projects, type Project } from "@/data/projects"
 import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
+import { OPEN_TO_WORK, openToWork } from "@repo/shell/availability"
+import { RECOMMENDATIONS_URL, moreOnLinkedIn, recommendations } from "@/data/recommendations"
 
 // O corpus do agente: todo conteúdo do site, por locale, já em trechos
 // prontos para embedding. Funções puras sobre os dados do repo — a ingestão
@@ -162,6 +164,42 @@ function finalize(doc: Omit<CorpusDocument, "contentHash">): CorpusDocument {
   return { ...doc, contentHash }
 }
 
+/** Texto da disponibilidade para vagas, da mesma fonte do selo do site. Diz
+ *  também o que o site não cobre (salário, data de início), para o agente
+ *  encaminhar ao contato em vez de prometer algo em nome dele. */
+export function availabilityText(locale: Locale): string {
+  const o = openToWork(locale)
+  return t(locale, {
+    pt: `${o.status}: Vinicius Aguiar está aberto a vagas de ${o.role} (engenheiro de software com foco em IA aplicada, Applied AI / GenAI, Product Engineer). Regime e formato: ${o.terms}. Foco no mercado brasileiro, em big techs e fintechs. Contato: e-mail vinicius.aguiar1@icloud.com ou LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. O site não informa pretensão salarial, data de início nem aviso prévio: isso se combina direto com ele.`,
+    en: `${o.status}: Vinicius Aguiar is open to ${o.role} roles (software engineer focused on applied AI, Applied AI / GenAI, Product Engineer). Terms and format: ${o.terms}. Focused on the Brazilian market, at big tech companies and fintechs. Contact: email vinicius.aguiar1@icloud.com or LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. The site does not state salary expectations, start date or notice period: those are agreed with him directly.`,
+    es: `${o.status}: Vinicius Aguiar está abierto a vacantes de ${o.role} (ingeniero de software enfocado en IA aplicada, Applied AI / GenAI, Product Engineer). Modalidad y formato: ${o.terms}. Enfocado en el mercado brasileño, en big techs y fintechs. Contacto: e-mail vinicius.aguiar1@icloud.com o LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. El sitio no informa pretensión salarial, fecha de inicio ni preaviso: eso se acuerda directamente con él.`,
+    jp: `${o.status}：Vinicius Aguiarは${o.role}（応用AIに注力するソフトウェアエンジニア、Applied AI / GenAI、プロダクトエンジニア）の求人を受け付けています。雇用形態と勤務形態：${o.terms}。ブラジル市場のビッグテックとフィンテックが中心。連絡先：メール vinicius.aguiar1@icloud.com または LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/。希望年収、入社可能日、退職予告期間はサイトに記載がなく、本人と直接相談します。`,
+    fr: `${o.status} : Vinicius Aguiar est ouvert aux postes de ${o.role} (ingénieur logiciel spécialisé en IA appliquée, Applied AI / GenAI, Product Engineer). Contrat et format : ${o.terms}. Axé sur le marché brésilien, dans les big tech et les fintechs. Contact : e-mail vinicius.aguiar1@icloud.com ou LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. Le site n'indique ni prétentions salariales, ni date de début, ni préavis : cela se convient directement avec lui.`,
+  })
+}
+
+/** Um trecho por recomendação: quem, cargo, relação, data e a citação inteira
+ *  (em PT, o original do LinkedIn; nos outros idiomas, tradução livre). O
+ *  primeiro trecho diz quantas há e que as demais estão só no LinkedIn, para o
+ *  agente não inventar o texto delas. */
+export function recommendationChunks(locale: Locale, docTitle: string): CorpusChunk[] {
+  const others = moreOnLinkedIn.map((m) => m.name).join(", ")
+  const total = recommendations.length + moreOnLinkedIn.length
+  const intro = t(locale, {
+    pt: `Vinicius Aguiar tem ${total} recomendações públicas no LinkedIn (${RECOMMENDATIONS_URL}). O site cita ${recommendations.length}: ${recommendations.map((r) => r.name).join(", ")}. As de ${others} estão só no LinkedIn, e o site não reproduz o texto delas.`,
+    en: `Vinicius Aguiar has ${total} public recommendations on LinkedIn (${RECOMMENDATIONS_URL}). The site quotes ${recommendations.length}: ${recommendations.map((r) => r.name).join(", ")}. Those from ${others} are only on LinkedIn, and the site does not reproduce their text. Quotes below are free translations of Portuguese originals.`,
+    es: `Vinicius Aguiar tiene ${total} recomendaciones públicas en LinkedIn (${RECOMMENDATIONS_URL}). El sitio cita ${recommendations.length}: ${recommendations.map((r) => r.name).join(", ")}. Las de ${others} están solo en LinkedIn y el sitio no reproduce su texto. Las citas son traducción libre de originales en portugués.`,
+    jp: `Vinicius AguiarにはLinkedInで公開されている推薦が${total}件あります（${RECOMMENDATIONS_URL}）。サイトで引用しているのは${recommendations.length}件：${recommendations.map((r) => r.name).join("、")}。${others}の推薦はLinkedInのみで、サイトには本文を載せていません。引用はポルトガル語の原文の意訳です。`,
+    fr: `Vinicius Aguiar a ${total} recommandations publiques sur LinkedIn (${RECOMMENDATIONS_URL}). Le site en cite ${recommendations.length} : ${recommendations.map((r) => r.name).join(", ")}. Celles de ${others} sont uniquement sur LinkedIn, et le site n'en reproduit pas le texte. Les citations sont des traductions libres d'originaux en portugais.`,
+  })
+  return [
+    makeChunk(docTitle, null, intro),
+    ...recommendations.map((r) =>
+      makeChunk(docTitle, r.name, `${r.name} — ${r.role[locale]}. ${r.relation[locale]}. ${r.date}.\n"${r.quote[locale]}"`),
+    ),
+  ]
+}
+
 export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocument[] {
   const docs: CorpusDocument[] = []
   for (const locale of locales) {
@@ -231,6 +269,34 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
         }),
       )
     }
+    {
+      const title = t(locale, { pt: "Recomendações do LinkedIn", en: "LinkedIn recommendations", es: "Recomendaciones de LinkedIn", jp: "LinkedInの推薦", fr: "Recommandations LinkedIn" })
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "recomendacoes",
+          locale,
+          title,
+          url: localePath(locale, "/sobre"),
+          chunks: recommendationChunks(locale, title),
+        }),
+      )
+    }
+    // Disponibilidade para vagas: o mesmo texto do selo (@repo/shell/availability).
+    // Some do índice quando OPEN_TO_WORK = false (a ingestão remove o que saiu).
+    if (OPEN_TO_WORK) {
+      const title = t(locale, { pt: "Disponibilidade para vagas", en: "Availability for roles", es: "Disponibilidad para vacantes", jp: "求人への対応状況", fr: "Disponibilité pour des postes" })
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "disponibilidade",
+          locale,
+          title,
+          url: localePath(locale, "/sobre"),
+          chunks: [makeChunk(title, null, availabilityText(locale))],
+        }),
+      )
+    }
     for (const exp of experiences) {
       const title = `${exp.company} — ${exp.role[locale]}`
       docs.push(
@@ -239,7 +305,7 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
           slug: experienceSlug(exp.company, exp.role.pt),
           locale,
           title,
-          url: localePath(locale, "/sobre"),
+          url: localePath(locale, "/experiencia"),
           chunks: [makeChunk(title, null, experienceText(exp, locale))],
         }),
       )

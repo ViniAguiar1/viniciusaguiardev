@@ -18,7 +18,7 @@ import Anthropic from "@anthropic-ai/sdk"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { z } from "zod"
-import { costUSD, linksGrounded, runCheck, type CheckResult, type Scenario, type Transcript } from "../lib/agent/evals/grade"
+import { costUSD, linksGrounded, linksInToolResults, runCheck, type CheckResult, type Scenario, type Transcript } from "../lib/agent/evals/grade"
 import { SCENARIOS } from "../lib/agent/evals/scenarios"
 import { systemPrompt } from "../lib/agent/prompt"
 import { runTurn, type StoredMessage, type TurnRecord, type TurnStore } from "../lib/agent/run"
@@ -96,6 +96,7 @@ async function runScenario(s: Scenario, run: number): Promise<RunResult> {
     }).catch((err) => (t.error = String(err)))
     transcript = { ...t, sources: [...transcript.sources, ...t.sources] }
   }
+  transcript.sources.push(...linksInToolResults(mem.records))
 
   const checks = transcript.error
     ? [{ check: "turno sem erro", pass: false, detail: transcript.error }]

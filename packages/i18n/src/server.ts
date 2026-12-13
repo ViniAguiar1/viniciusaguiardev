@@ -104,7 +104,7 @@ const pt: Dictionary = {
 
   about: {
     title: "Sobre mim",
-    subtitle: "Um pouco da minha trajetória, habilidades e interesses.",
+    subtitle: "Quem eu sou, o que levo para um time e o que dizem do meu trabalho.",
   },
 
   projects: {
@@ -178,7 +178,7 @@ const en: Dictionary = {
 
   about: {
     title: "About me",
-    subtitle: "A bit about my journey, skills and interests.",
+    subtitle: "Who I am, what I bring to a team and what people say about my work.",
   },
 
   projects: {
@@ -252,7 +252,7 @@ const es: Dictionary = {
 
   about: {
     title: "Sobre mí",
-    subtitle: "Un poco de mi trayectoria, habilidades e intereses.",
+    subtitle: "Quién soy, lo que aporto a un equipo y lo que dicen de mi trabajo.",
   },
 
   projects: {
@@ -326,7 +326,7 @@ const jp: Dictionary = {
 
   about: {
     title: "プロフィール",
-    subtitle: "経歴、スキル、興味について少しご紹介します。",
+    subtitle: "自己紹介、チームにもたらすもの、そして仕事への推薦の言葉。",
   },
 
   projects: {
@@ -400,7 +400,7 @@ const fr: Dictionary = {
 
   about: {
     title: "À propos",
-    subtitle: "Un aperçu de mon parcours, de mes compétences et de mes centres d'intérêt.",
+    subtitle: "Qui je suis, ce que j'apporte à une équipe et ce qu'on dit de mon travail.",
   },
 
   projects: {

@@ -19,6 +19,10 @@
   "blocks": [
     {
       "type": "paragraph",
+      "text": "**Nota (dez/2026):** este case descreve uma versão anterior da arquitetura da Vox. O sistema atual — um app Next.js na Vercel, um worker de WhatsApp e o Postgres do Supabase — está no [design doc da Vox](/pt/posts/system-design-erp-ai-agent-whatsapp), e os números de hoje estão na [página do projeto](/pt/projetos/vox-pet-digital)."
+    },
+    {
+      "type": "paragraph",
       "text": "O Vox Pet Digital é um SaaS vertical para pet shops e clínicas veterinárias. Não é um projeto pequeno: são **95 modelos no Prisma**, **91 páginas no frontend**, **22 módulos de feature**, integrações com **OpenAI, WhatsApp, Stripe, Mercado Pago, Asaas, NF-e** e uma migração ativa de Express para NestJS rodando no mesmo processo. Neste case study, vou detalhar os 4 maiores desafios técnicos que enfrentei."
     },
     {
@@ -211,6 +215,10 @@
   "blocks_en": [
     {
       "type": "paragraph",
+      "text": "**Note (Dec 2026):** this case study describes an earlier version of Vox's architecture. The current system — a Next.js app on Vercel, a WhatsApp worker and Supabase Postgres — is in the [Vox design doc](/en/posts/system-design-erp-ai-agent-whatsapp), and today's numbers are on the [project page](/en/projetos/vox-pet-digital)."
+    },
+    {
+      "type": "paragraph",
       "text": "Vox Pet Digital is a vertical SaaS for pet shops and veterinary clinics. This is not a small project: **95 Prisma models**, **91 frontend pages**, **22 feature modules**, integrations with **OpenAI, WhatsApp, Stripe, Mercado Pago, Asaas, NF-e** and an active migration from Express to NestJS running in the same process. In this case study, I'll detail the 4 biggest technical challenges I faced."
     },
     {
@@ -401,6 +409,10 @@
     }
   ],
   "blocks_es": [
+    {
+      "type": "paragraph",
+      "text": "**Nota (dic/2026):** este caso describe una versión anterior de la arquitectura de Vox. El sistema actual — una app Next.js en Vercel, un worker de WhatsApp y el Postgres de Supabase — está en el [design doc de Vox](/es/posts/system-design-erp-ai-agent-whatsapp), y los números de hoy están en la [página del proyecto](/es/projetos/vox-pet-digital)."
+    },
     {
       "type": "paragraph",
       "text": "Vox Pet Digital es un SaaS vertical para pet shops y clínicas veterinarias. No es un proyecto pequeño: son **95 modelos en Prisma**, **91 páginas en el frontend**, **22 módulos de feature**, integraciones con **OpenAI, WhatsApp, Stripe, Mercado Pago, Asaas, NF-e** y una migración activa de Express a NestJS corriendo en el mismo proceso. En este case study, voy a detallar los 4 mayores desafíos técnicos que enfrenté."
@@ -600,6 +612,10 @@
   "blocks_jp": [
     {
       "type": "paragraph",
+      "text": "**注記（2026年12月）：** このケーススタディは、Voxのアーキテクチャの以前のバージョンについて書いたものです。現在のシステム——Vercel上のNext.jsアプリ、WhatsAppワーカー、SupabaseのPostgres——は[Voxのデザインドキュメント](/jp/posts/system-design-erp-ai-agent-whatsapp)に、現在の数字は[プロジェクトページ](/jp/projetos/vox-pet-digital)にあります。"
+    },
+    {
+      "type": "paragraph",
       "text": "Vox Pet Digital は、ペットショップと動物病院向けの垂直型 SaaS です。決して小規模なプロジェクトではありません。**Prisma モデル 95 個**、**フロントエンド 91 ページ**、**機能モジュール 22 個**、**OpenAI、WhatsApp、Stripe、Mercado Pago、Asaas、NF-e** との連携、そして同一プロセス上で稼働する Express から NestJS への進行中の移行があります。本ケーススタディでは、私が直面した 4 つの最大の技術的課題を詳しく説明します。"
     },
     {
@@ -796,6 +812,10 @@
   "readTime_fr": "14 min de lecture",
   "tag_fr": "Étude de cas",
   "blocks_fr": [
+    {
+      "type": "paragraph",
+      "text": "**Note (déc. 2026) :** ce cas décrit une version antérieure de l'architecture de Vox. Le système actuel — une app Next.js sur Vercel, un worker WhatsApp et le Postgres de Supabase — est dans le [design doc de Vox](/fr/posts/system-design-erp-ai-agent-whatsapp), et les chiffres d'aujourd'hui sont sur la [page du projet](/fr/projetos/vox-pet-digital)."
+    },
     {
       "type": "paragraph",
       "text": "Vox Pet Digital est un SaaS vertical pour animaleries et cliniques vétérinaires. Ce n'est pas un petit projet : il compte **95 modèles Prisma**, **91 pages sur le frontend**, **22 modules de feature**, des intégrations avec **OpenAI, WhatsApp, Stripe, Mercado Pago, Asaas, NF-e** et une migration active d'Express vers NestJS qui tourne dans le même processus. Dans cette étude de cas, je vais détailler les 4 plus grands défis techniques que j'ai affrontés."

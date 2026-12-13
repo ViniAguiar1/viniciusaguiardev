@@ -1,0 +1,1340 @@
+{
+  "slug": "system-design-erp-ai-agent-whatsapp",
+  "coverSubject": "a simple system diagram: a database cylinder with a small padlock on its front in the center, connected by short bold arrows to a chat speech bubble on the left and a gear on the right",
+  "title": "Design doc: um ERP vertical com agente de IA no WhatsApp, construído por uma pessoa",
+  "title_en": "Design doc: a vertical ERP with an AI agent on WhatsApp, built by one person",
+  "title_es": "Design doc: un ERP vertical con agente de IA en WhatsApp, construido por una persona",
+  "title_jp": "デザインドキュメント：1人で構築した、WhatsApp上のAIエージェントを備えた業種特化型ERP",
+  "title_fr": "Design doc : un ERP vertical avec un agent IA sur WhatsApp, construit par une seule personne",
+  "description": "Requisitos, desenho e as cinco decisões de arquitetura da Vox Pet Digital — sem fila, RLS resolvido no SQL, dois provedores de WhatsApp, agente com evals como portão e fiscal atrás de interface —, com a alternativa descartada em cada uma, três incidentes de produção e o que eu mudaria em escala.",
+  "description_en": "Requirements, design and the five architecture decisions behind Vox Pet Digital — no queue, RLS resolved in SQL, two WhatsApp providers, an agent gated by evals and tax invoicing behind an interface — with the rejected alternative for each, three production incidents and what I would change at scale.",
+  "description_es": "Requisitos, diseño y las cinco decisiones de arquitectura de Vox Pet Digital — sin cola, RLS resuelto en SQL, dos proveedores de WhatsApp, agente con evals como compuerta y lo fiscal detrás de una interfaz —, con la alternativa descartada en cada una, tres incidentes de producción y lo que cambiaría a escala.",
+  "description_jp": "Vox Pet Digitalの要件、設計、5つのアーキテクチャ上の決定——キューなし、SQL内で解決するRLS、2つのWhatsAppプロバイダー、評価をゲートにしたエージェント、インターフェースの背後に置く税務処理——を、それぞれ却下した代替案、本番の3つのインシデント、規模が大きくなったら変えることとあわせて解説します。",
+  "description_fr": "Exigences, conception et les cinq décisions d'architecture de Vox Pet Digital — pas de file, RLS résolu dans le SQL, deux fournisseurs WhatsApp, un agent gardé par des evals et la fiscalité derrière une interface —, avec l'alternative écartée pour chacune, trois incidents de production et ce que je changerais à l'échelle.",
+  "date": "13 de dez de 2026",
+  "date_en": "Dec 13, 2026",
+  "date_es": "13 de dic. de 2026",
+  "date_jp": "2026年12月13日",
+  "date_fr": "13 décembre 2026",
+  "publishedAt": "2026-12-13",
+  "readTime": "15 min de leitura",
+  "readTime_en": "15 min read",
+  "readTime_es": "15 min de lectura",
+  "readTime_jp": "15分で読めます",
+  "readTime_fr": "15 min de lecture",
+  "tag": "Arquitetura",
+  "tag_en": "Architecture",
+  "tag_es": "Arquitectura",
+  "tag_jp": "アーキテクチャ",
+  "tag_fr": "Architecture",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Um diagrama de arquitetura raramente é o difícil. O difícil é justificar: por que esse componente e não outro, o que acontece quando ele falha, o que muda com dez vezes mais carga. Este post é o design doc de um sistema que eu construí e opero — a Vox Pet Digital, um ERP vertical para clínicas veterinárias e pet shops com um agente de IA que atende tutores no WhatsApp — escrito no formato que times de engenharia usam para decidir arquitetura: requisitos, desenho, decisões com a alternativa descartada, o que quebrou e o que eu mudaria."
+    },
+    {
+      "type": "paragraph",
+      "text": "Uma restrição atravessa tudo e explica a maioria das escolhas: **um engenheiro só**. Fui CTO, cofundador e o único engenheiro, de maio a dezembro de 2026. Cada peça de infraestrutura que eu adicionasse era uma peça que eu teria de operar sozinho às 3 da manhã. Os números abaixo são do repositório e do banco de produção em 02/12/2026."
+    },
+    {
+      "type": "heading",
+      "text": "Contexto e requisitos",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Clínicas veterinárias tocam agenda, prontuário, vendas, estoque, financeiro, nota fiscal e atendimento ao mesmo tempo, quase sempre espalhados entre planilhas, sistemas genéricos e o WhatsApp da recepção. A Vox junta isso num ERP e coloca uma \"secretária de IA\" no WhatsApp da clínica, que tira dúvidas, consulta preços, cadastra tutor e pet, encontra horários e agenda."
+    },
+    {
+      "type": "heading",
+      "text": "Funcionais",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "O agente executa ações reais no ERP (agendar, cadastrar, consultar catálogo) e passa a conversa para a equipe quando não deve ou não sabe responder.",
+        "Cada clínica vê só os próprios dados; uma rede (matriz e filiais) compartilha clientes entre as unidades.",
+        "Emissão de NFC-e, NFS-e e NF-e, e assinatura do SaaS com cartão e Pix Automático.",
+        "A clínica escolhe como conectar o WhatsApp: o número que já usa ou a API oficial da Meta."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Não funcionais",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Isolamento entre clínicas** é inegociável: um prontuário vazando entre clientes encerra o produto.",
+        "**Latência de conversa**: o tutor espera resposta em segundos, não em minutos. Hoje o agente responde em ~3 s, ferramentas incluídas.",
+        "**Custo previsível por clínica**: cada resposta do modelo custa dinheiro, e o plano com IA tem preço fixo.",
+        "**Operação simples**: um engenheiro, sem plantão dedicado."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Escala, em ordem de grandeza",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "117 contas de clínicas (18 pagantes), 40,4 mil mensagens de WhatsApp na plataforma, 2.174 execuções do agente em 23 clínicas e R$ 372 mil processados pelas clínicas nos últimos 30 dias. É escala de produto real, não de big tech — e isso importa: o desenho certo para milhares de mensagens por mês não é o desenho certo para milhares por segundo, e a última seção trata exatamente dessa diferença."
+    },
+    {
+      "type": "heading",
+      "text": "Visão geral",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Dois processos e um banco. Um app **Next.js 16 na Vercel** concentra produto, agente e jobs: App Router, Server Actions, 24 rotas de API e 9 crons. Um **worker em Express com Baileys** mantém as sessões de WhatsApp que não usam a API oficial. O **Postgres do Supabase** guarda tudo — 120 tabelas, 175 políticas de RLS e pgvector para o conhecimento de cada clínica. O Prisma cuida só de schema e migrations; em runtime, o app fala com o banco pelo supabase-js."
+    },
+    {
+      "type": "image",
+      "src": "/vox-system-overview.svg",
+      "alt": "Visão geral da Vox: a equipe usa o app Next.js na Vercel; os tutores chegam pelo WhatsApp, pela API oficial da Meta ou por um worker Baileys. Uma rota de webhook deduplica, faz debounce com after(), pega um lease lock no Postgres e roda o agente. O Postgres do Supabase guarda tudo com RLS por clínica e pgvector. OpenAI, Stripe e os provedores fiscais ficam atrás do app. Sem fila, sem Redis, sem microsserviço.",
+      "width": 960,
+      "height": 600
+    },
+    {
+      "type": "paragraph",
+      "text": "O que não está no diagrama diz tanto quanto o que está: não há fila, não há Redis, não há microsserviço. As próximas seções explicam por quê, e onde isso cobra o preço."
+    },
+    {
+      "type": "heading",
+      "text": "Decisão 1: sem fila — debounce, lease lock e after()",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Tutor não escreve uma mensagem; escreve três: \"oi\", \"queria marcar banho\", \"pro Thor amanhã\". Se o agente responde a cada uma, ele responde três vezes, cada vez com menos contexto. O requisito vira: **esperar a rajada terminar e processar a conversa uma vez só**, mesmo que as mensagens caiam em servidores diferentes."
+    },
+    {
+      "type": "paragraph",
+      "text": "A alternativa óbvia é uma fila com consumidor único por conversa (Redis com BullMQ, por exemplo). Ela resolve ordenação e exclusão mútua, mas é mais um serviço para provisionar, monitorar e pagar — operado por uma pessoa. O desenho escolhido usa o que já existia:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Deduplicação na entrada.** O webhook grava a mensagem sob `UNIQUE(clinic_id, wa_message_id)`. Reentrega do provedor viola a constraint e é tratada como duplicata, sem processar de novo.",
+        "**Debounce por clínica.** Depois de responder 200 ao provedor, o processamento continua dentro de `after()` do Next.js: espera uma janela configurável (5 s por padrão, até 120 s) e só segue se nenhuma mensagem mais nova chegou nesse meio-tempo.",
+        "**Lease lock no Postgres.** Antes de chamar o modelo, a execução tenta adquirir um lock por conversa com um `UPDATE` condicional em `ai_lock_until`, com TTL de 150 s. Só uma execução por conversa ganha; as outras esperam ou desistem.",
+        "**Descarte de resposta obsoleta.** Quando o modelo termina, o agente confere se chegou mensagem nova — do tutor ou da equipe — enquanto ele pensava. Se chegou, a resposta é descartada em vez de atropelar a conversa."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "code",
+      "code": "-- Acquire the per-conversation lease (simplified).\n-- Succeeds only if nobody holds a live lease; returns no row otherwise.\nUPDATE whatsapp_conversations\nSET ai_lock_until = now() + interval '150 seconds'\nWHERE id = $1\n  AND (ai_lock_until IS NULL OR ai_lock_until < now())\nRETURNING id;",
+      "language": "sql"
+    },
+    {
+      "type": "paragraph",
+      "text": "O lock tem TTL porque função serverless morre sem avisar: se a execução que segurava o lock cair, ele expira sozinho e a conversa não fica presa. E ele **falha aberto**: se o banco não responder ao lock, o agente segue. A escolha é deliberada — uma resposta duplicada rara custa menos do que um tutor sem resposta —, mas é um trade-off, não um detalhe. O próprio código marca o ponto de troca: com tráfego alto, esse debounce vai para Redis."
+    },
+    {
+      "type": "heading",
+      "text": "Decisão 2: multi-tenant com RLS resolvido no SQL",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Todas as clínicas dividem o mesmo banco e as mesmas tabelas, com `clinic_id` em cada linha e Row Level Security no Postgres. Banco por cliente daria isolamento físico, mas transformaria cada migration em 117 migrations — inviável para uma pessoa. Os trade-offs entre as três estratégias estão no post sobre [multi-tenancy com PostgreSQL](/pt/posts/multi-tenant-architecture-postgresql)."
+    },
+    {
+      "type": "paragraph",
+      "text": "O detalhe que importa é **onde o tenant é resolvido**. O app não injeta a clínica na conexão; as políticas chamam `current_clinic_id()`, uma função `SECURITY DEFINER` que lê a clínica ativa do usuário a partir do JWT e só a devolve se ele tiver vínculo com ela. Um bug no app que esqueça um filtro não vaza dado: o banco nega. Até o suporte da plataforma, para entrar numa clínica, recebe um vínculo temporário — não um bypass."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Matriz e filiais.** O primeiro desenho para redes foi uma coluna `parent_clinic_id` na tabela de clínicas. Foi descartado: as políticas ficavam tortas, cada uma precisando subir e descer a árvore, e quebravam quando a matriz mudava. O desenho final tem uma entidade `organizations` e uma função `network_clinic_ids()` usada pelas políticas que precisam enxergar a rede; clientes são compartilhados por `organization_id`."
+    },
+    {
+      "type": "paragraph",
+      "text": "**O custo do RLS que ninguém conta: ele nega em silêncio.** Um `DELETE` bloqueado por política não dá erro — afeta zero linhas e o cliente recebe sucesso. A correção foi pedir as linhas de volta (`.select()`) e tratar zero como falha. Webhooks, crons e o agente rodam com a chave de serviço, que ignora RLS; nesses caminhos, o escopo por clínica é responsabilidade do código, e é ali que a revisão precisa ser mais dura."
+    },
+    {
+      "type": "heading",
+      "text": "Decisão 3: dois provedores de WhatsApp, escolhidos por clínica",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "O caminho rápido para conectar o WhatsApp de uma clínica é o Baileys, que conecta o número existente como se fosse o WhatsApp Web. Funciona no dia da implantação, mas não é oficial e carrega risco de banimento do número. A API oficial da Meta (Cloud API) não tem esse risco, mas exige aprovação e outro fluxo de conexão."
+    },
+    {
+      "type": "paragraph",
+      "text": "A decisão foi suportar os dois, **por clínica e sem big-bang**: cada clínica tem um provedor (`baileys` ou `cloud_api`), as duas entradas chegam na mesma rota de webhook e o envio passa por uma abstração única. A entrada da Meta valida a assinatura HMAC (`X-Hub-Signature-256`, com comparação em tempo constante); a do worker usa token. Os tokens da Cloud API ficam cifrados com AES-256-GCM. Uma clínica troca de provedor sem que nada acima da abstração mude."
+    },
+    {
+      "type": "paragraph",
+      "text": "O preço é operar um processo com estado fora da Vercel: o worker mantém um socket por clínica, guarda credenciais em disco persistente e reconecta com backoff exponencial."
+    },
+    {
+      "type": "heading",
+      "text": "Decisão 4: o agente faz, o código confere",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "O agente usa o AI SDK com gpt-4o, 20 ferramentas tipadas e até 8 passos por resposta. A regra de desenho é que **o modelo propõe e o servidor decide**: as ferramentas validam no servidor e recusam ID inventado, horário ocupado e serviço trocado. Por cima disso há guardas no código: se a resposta afirma um agendamento que nenhuma ferramenta confirmou, o agente é chamado de novo uma vez e, se insistir, a conversa vai para a equipe."
+    },
+    {
+      "type": "paragraph",
+      "text": "Humano no circuito é parte do desenho, não um fallback: quando não sabe, o agente pergunta à veterinária pelo WhatsApp dela, e a orientação vira conhecimento da clínica (RAG com pgvector), reaproveitado em casos parecidos. Quando a equipe assume a conversa, a IA sai."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Modelo escolhido com dados, não com hype.** Uma bateria de evals roda o agente real contra um mundo simulado em memória, que recusa o que o banco recusaria, com cenários tirados de conversas reais que deram errado. Cinco modelos comparados: gpt-4o ficou com 100% de aprovação em 2,9 s; gpt-5.5 também passou em tudo, mas em 5,2 s; gpt-5-mini levou 13,7 s. Os menores falhavam justamente em confirmar e agendar. Toda mudança de prompt ou ferramenta passa pela bateria antes do deploy — o método está no post sobre [evals para qualquer app com LLM](/pt/posts/evals-for-any-llm-app)."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Custo como requisito.** O prompt é dividido em um prefixo estável (regras e persona da clínica) e um contexto variável por turno, com chave de cache por clínica. A entrada em cache subiu de ~5% para 80–96%, e o custo médio por resposta caiu de US$ 0,073 para US$ 0,036. Cada chamada registra tokens e custo em dólar, e cada clínica tem cota."
+    },
+    {
+      "type": "heading",
+      "text": "Decisão 5: fiscal atrás de uma interface, com idempotência própria",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Emissão de nota fiscal depende de provedor externo, e provedor externo muda de preço, de API e de qualidade. A emissão passa por uma interface `FiscalProvider` com dois adaptadores (Focus NFe e Spedy), e o provedor é escolhido por clínica."
+    },
+    {
+      "type": "paragraph",
+      "text": "A escolha é manual, não um failover automático. Em documento fiscal, \"tentar no outro provedor\" depois de um timeout pode significar duas notas para a mesma venda, porque o timeout não diz se a primeira foi emitida. A idempotência vem de um identificador nosso: cada emissão leva um UUID gerado pela Vox como referência de integração, e reenviar a mesma emissão não cria uma segunda nota."
+    },
+    {
+      "type": "paragraph",
+      "text": "Webhook de provedor também falha: um deles desliga o webhook depois de cinco entregas com erro. Um cron a cada 10 minutos reconcilia — reativa o webhook e consulta as notas pendentes. Dinheiro é guardado em centavos inteiros, e as operações de compra que mexem em estoque e financeiro rodam em funções no Postgres com `FOR UPDATE`."
+    },
+    {
+      "type": "heading",
+      "text": "O que quebrou em produção",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Um design doc honesto termina com o que o desenho não previu. Três incidentes, porque cada um ensina algo diferente."
+    },
+    {
+      "type": "heading",
+      "text": "1. O debounce que nunca disparava",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "A primeira versão do debounce era um `setTimeout` em memória: responder 200 ao webhook e processar a conversa depois de alguns segundos. Em desenvolvimento funcionava. Na Vercel, a função é congelada assim que a resposta sai — o timer nunca disparava e o agente simplesmente não respondia. A correção foi mover o trabalho para `after()`, que mantém a invocação viva até o fim, com o limite de duração da rota ajustado para caber a janela de espera."
+    },
+    {
+      "type": "code",
+      "code": "// Before: the timer lives in a function that is frozen after the response\nsetTimeout(() => runAgent(conversationId), debounceMs)\nreturn new Response(\"ok\")\n\n// After (simplified): after() keeps the invocation alive until the work ends\nafter(async () => {\n  await sleep(debounceMs)\n  if (await hasNewerMessage(conversationId, seq)) return // a newer burst owns it\n  await runAgentWithLease(conversationId)\n})\nreturn new Response(\"ok\")",
+      "language": "typescript"
+    },
+    {
+      "type": "paragraph",
+      "text": "Lição: em serverless, \"depois da resposta\" não existe a menos que a plataforma garanta. Todo trabalho em background precisa de um dono explícito."
+    },
+    {
+      "type": "heading",
+      "text": "2. Três mensagens, dois agendamentos",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Com o debounce funcionando, apareceu o problema seguinte: uma rajada de três mensagens caiu em instâncias diferentes, duas execuções do agente rodaram ao mesmo tempo sobre a mesma conversa e cada uma marcou um horário diferente. Debounce em memória não coordena servidores. A correção foi o lease lock no Postgres descrito na decisão 1 — o banco, que já era a fonte da verdade, virou também o ponto de exclusão mútua."
+    },
+    {
+      "type": "paragraph",
+      "text": "Lição: concorrência distribuída aparece no primeiro dia em que há mais de uma instância, não quando o tráfego fica grande. E o teste que a pegaria precisa de duas execuções simultâneas, não de uma."
+    },
+    {
+      "type": "heading",
+      "text": "3. O teto silencioso de 1.000 linhas",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "A busca de produtos carregava o catálogo da clínica e filtrava no app. O PostgREST, por padrão, devolve no máximo 1.000 linhas — sem erro, sem aviso. Numa clínica com catálogo grande, a lista vinha cortada em ordem alfabética: 44% dos produtos não apareciam na busca, e leituras de código de barras chegaram a ser vinculadas ao produto errado. A correção foi levar a busca para o banco, com filtro e limite no SQL, em vez de trazer tudo e filtrar em memória."
+    },
+    {
+      "type": "paragraph",
+      "text": "Lição: todo limite padrão de uma camada que você não escreveu é um bug esperando o cliente certo. Nenhum teste com dado de exemplo teria pegado isso; só dado de produção pegou."
+    },
+    {
+      "type": "heading",
+      "text": "O que eu mudaria em escala",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "O desenho atual é certo para o tamanho atual e tem limites conhecidos. Se a carga crescesse uma ou duas ordens de grandeza, estas seriam as mudanças, em ordem:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Transações onde hoje há rollback manual.** Várias escritas de várias etapas são chamadas sequenciais, com desfazer manual em caso de erro. As que mexem em dinheiro e estoque já viraram funções no Postgres com transação; o resto deveria seguir o mesmo caminho.",
+        "**Uma fila de verdade para o agente.** O par `after()` + lease lock aguenta o volume de hoje. Com tráfego alto, o debounce vai para Redis e o processamento para uma fila com consumidor por conversa, como o próprio código já anota.",
+        "**Isolamento entre clínicas testado no CI.** Os testes de RLS hoje são scripts manuais. Com mais gente mexendo no schema, precisam rodar em todo PR contra um Postgres real.",
+        "**Migrations pelo pipeline**, não aplicadas à mão."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "paragraph",
+      "text": "Nenhuma dessas mudanças vale a pena antes da hora. Fila, cache e microsserviço são respostas a problemas medidos; adicionados antes, viram custo de operação para um problema que não existe. O case completo, com números e telas, está na [página da Vox](/pt/projetos/vox-pet-digital)."
+    }
+  ],
+  "blocks_en": [
+    {
+      "type": "paragraph",
+      "text": "An architecture diagram is rarely the hard part. The hard part is justifying it: why this component and not another, what happens when it fails, what changes with ten times the load. This post is the design doc of a system I built and run — Vox Pet Digital, a vertical ERP for veterinary clinics and pet shops with an AI agent that serves pet owners on WhatsApp — written in the format engineering teams use to decide architecture: requirements, design, decisions with the rejected alternative, what broke, and what I would change."
+    },
+    {
+      "type": "paragraph",
+      "text": "One constraint runs through everything and explains most of the choices: **a single engineer**. I was CTO, co-founder and the only engineer, from May to December 2026. Every piece of infrastructure I added was a piece I would have to operate alone at 3 a.m. The numbers below come from the repository and the production database on Dec 2, 2026."
+    },
+    {
+      "type": "heading",
+      "text": "Context and requirements",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Veterinary clinics run scheduling, medical records, sales, inventory, finance, tax invoices and customer service at the same time, usually spread across spreadsheets, generic systems and the front desk's WhatsApp. Vox brings that into one ERP and puts an \"AI receptionist\" on the clinic's WhatsApp that answers questions, looks up prices, registers owners and pets, finds open slots and books them."
+    },
+    {
+      "type": "heading",
+      "text": "Functional",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "The agent takes real actions in the ERP (book, register, look up the catalog) and hands the conversation to staff when it shouldn't or can't answer.",
+        "Each clinic sees only its own data; a network (head office and branches) shares customers across locations.",
+        "Issuing Brazilian tax invoices (NFC-e, NFS-e, NF-e), and the SaaS subscription by card and Pix Automático.",
+        "The clinic chooses how to connect WhatsApp: the number it already uses or Meta's official API."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Non-functional",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Isolation between clinics** is non-negotiable: a medical record leaking between customers ends the product.",
+        "**Conversation latency**: the owner expects a reply in seconds, not minutes. Today the agent answers in ~3 s, tool calls included.",
+        "**Predictable cost per clinic**: every model response costs money, and the AI plan has a fixed price.",
+        "**Simple operations**: one engineer, no dedicated on-call."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Scale, in orders of magnitude",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "117 clinic accounts (18 paying), 40.4k WhatsApp messages on the platform, 2,174 agent runs across 23 clinics and R$372k (~US$70k) processed by the clinics in the last 30 days. That is real-product scale, not big-tech scale — and it matters: the right design for thousands of messages a month is not the right design for thousands a second, and the last section is about exactly that gap."
+    },
+    {
+      "type": "heading",
+      "text": "Overview",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Two processes and one database. A **Next.js 16 app on Vercel** holds the product, the agent and the jobs: App Router, Server Actions, 24 API routes and 9 crons. An **Express worker running Baileys** keeps the WhatsApp sessions that don't use the official API. **Supabase Postgres** stores everything — 120 tables, 175 RLS policies and pgvector for each clinic's knowledge. Prisma only handles schema and migrations; at runtime the app talks to the database through supabase-js."
+    },
+    {
+      "type": "image",
+      "src": "/vox-system-overview.svg",
+      "alt": "Vox overview: staff use the Next.js app on Vercel; pet owners arrive over WhatsApp, through Meta's official API or a Baileys worker. One webhook route deduplicates, debounces with after(), takes a lease lock in Postgres and runs the agent. Supabase Postgres stores everything with per-clinic RLS and pgvector. OpenAI, Stripe and the fiscal providers sit behind the app. No queue, no Redis, no microservices.",
+      "width": 960,
+      "height": 600
+    },
+    {
+      "type": "paragraph",
+      "text": "What is missing from the diagram says as much as what is there: no queue, no Redis, no microservices. The next sections explain why, and where that bill comes due."
+    },
+    {
+      "type": "heading",
+      "text": "Decision 1: no queue — debounce, lease lock and after()",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Pet owners don't send one message; they send three: \"hi\", \"I'd like to book a bath\", \"for Thor tomorrow\". If the agent answers each one, it answers three times, each with less context. The requirement becomes: **wait for the burst to end and process the conversation once**, even when the messages land on different servers."
+    },
+    {
+      "type": "paragraph",
+      "text": "The obvious alternative is a queue with a single consumer per conversation (Redis with BullMQ, for example). It solves ordering and mutual exclusion, but it's one more service to provision, monitor and pay for — run by one person. The chosen design uses what was already there:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Dedup at the door.** The webhook stores the message under `UNIQUE(clinic_id, wa_message_id)`. A provider redelivery violates the constraint and is treated as a duplicate, never processed twice.",
+        "**Per-clinic debounce.** After returning 200 to the provider, processing continues inside Next.js `after()`: it waits a configurable window (5 s by default, up to 120 s) and only proceeds if no newer message arrived meanwhile.",
+        "**Lease lock in Postgres.** Before calling the model, the run tries to take a per-conversation lock with a conditional `UPDATE` on `ai_lock_until`, with a 150 s TTL. Only one run per conversation wins; the others wait or give up.",
+        "**Drop stale replies.** When the model finishes, the agent checks whether a new message — from the owner or from staff — arrived while it was thinking. If so, the reply is dropped instead of trampling the conversation."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "code",
+      "code": "-- Acquire the per-conversation lease (simplified).\n-- Succeeds only if nobody holds a live lease; returns no row otherwise.\nUPDATE whatsapp_conversations\nSET ai_lock_until = now() + interval '150 seconds'\nWHERE id = $1\n  AND (ai_lock_until IS NULL OR ai_lock_until < now())\nRETURNING id;",
+      "language": "sql"
+    },
+    {
+      "type": "paragraph",
+      "text": "The lock has a TTL because serverless functions die without warning: if the run holding the lock crashes, it expires on its own and the conversation doesn't get stuck. And it **fails open**: if the database doesn't answer the lock, the agent proceeds. That is deliberate — a rare duplicate reply costs less than an owner left without one — but it's a trade-off, not a detail. The code itself marks the switch point: under heavy traffic, this debounce moves to Redis."
+    },
+    {
+      "type": "heading",
+      "text": "Decision 2: multi-tenancy with RLS resolved in SQL",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "All clinics share the same database and tables, with `clinic_id` on every row and Row Level Security in Postgres. A database per customer would give physical isolation, but it would turn every migration into 117 migrations — not viable for one person. The trade-offs between the three strategies are in the post on [multi-tenancy with PostgreSQL](/en/posts/multi-tenant-architecture-postgresql)."
+    },
+    {
+      "type": "paragraph",
+      "text": "The detail that matters is **where the tenant is resolved**. The app doesn't inject the clinic into the connection; policies call `current_clinic_id()`, a `SECURITY DEFINER` function that reads the user's active clinic from the JWT and only returns it if the user actually belongs to it. An app bug that forgets a filter doesn't leak data: the database says no. Even platform support gets a temporary membership to enter a clinic — not a bypass."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Head office and branches.** The first design for networks was a `parent_clinic_id` column on the clinics table. It was rejected: policies got twisted, each one walking up and down the tree, and broke whenever the head office changed. The final design has an `organizations` entity and a `network_clinic_ids()` function used by the policies that need to see the network; customers are shared through `organization_id`."
+    },
+    {
+      "type": "paragraph",
+      "text": "**The cost of RLS nobody mentions: it denies silently.** A `DELETE` blocked by a policy doesn't raise an error — it affects zero rows and the client gets a success. The fix was to ask for the rows back (`.select()`) and treat zero as a failure. Webhooks, crons and the agent run with the service key, which bypasses RLS; on those paths, per-clinic scoping is the code's job, and that is where review has to be strictest."
+    },
+    {
+      "type": "heading",
+      "text": "Decision 3: two WhatsApp providers, chosen per clinic",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The fast way to connect a clinic's WhatsApp is Baileys, which links the existing number as if it were WhatsApp Web. It works on onboarding day, but it's unofficial and carries the risk of the number being banned. Meta's official Cloud API has no such risk, but it requires approval and a different connection flow."
+    },
+    {
+      "type": "paragraph",
+      "text": "The decision was to support both, **per clinic and without a big bang**: each clinic has a provider (`baileys` or `cloud_api`), both inbound paths hit the same webhook route and sending goes through a single abstraction. Meta's path verifies the HMAC signature (`X-Hub-Signature-256`, with a constant-time comparison); the worker's path uses a token. Cloud API tokens are encrypted with AES-256-GCM. A clinic can switch providers without anything above the abstraction changing."
+    },
+    {
+      "type": "paragraph",
+      "text": "The price is running a stateful process outside Vercel: the worker keeps one socket per clinic, stores credentials on a persistent disk and reconnects with exponential backoff."
+    },
+    {
+      "type": "heading",
+      "text": "Decision 4: the agent acts, the code checks",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The agent uses the AI SDK with gpt-4o, 20 typed tools and up to 8 steps per response. The design rule is **the model proposes, the server decides**: tools validate on the server and reject invented IDs, taken slots and swapped services. On top of that there are guards in code: if the reply claims a booking no tool confirmed, the agent is called once more, and if it insists, the conversation goes to staff."
+    },
+    {
+      "type": "paragraph",
+      "text": "Human in the loop is part of the design, not a fallback: when it doesn't know, the agent asks the veterinarian on her own WhatsApp, and her guidance becomes clinic knowledge (RAG with pgvector), reused in similar cases. When staff take over the conversation, the AI steps out."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Model chosen with data, not hype.** An eval suite runs the real agent against an in-memory simulated world that rejects whatever the database would reject, with scenarios taken from real conversations that went wrong. Five models compared: gpt-4o passed 100% at 2.9 s; gpt-5.5 also passed everything, but at 5.2 s; gpt-5-mini took 13.7 s. The smaller ones failed precisely at confirming and booking. Every prompt or tool change goes through the suite before deploy — the method is in the post on [evals for any LLM app](/en/posts/evals-for-any-llm-app)."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Cost as a requirement.** The prompt is split into a stable prefix (the clinic's rules and persona) and a per-turn variable context, with a per-clinic cache key. Cached input rose from ~5% to 80–96%, and the average cost per response fell from US$0.073 to US$0.036. Every call logs tokens and dollar cost, and every clinic has a quota."
+    },
+    {
+      "type": "heading",
+      "text": "Decision 5: tax invoicing behind an interface, with our own idempotency",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Issuing tax invoices depends on an external provider, and external providers change price, API and quality. Issuance goes through a `FiscalProvider` interface with two adapters (Focus NFe and Spedy), and the provider is chosen per clinic."
+    },
+    {
+      "type": "paragraph",
+      "text": "The choice is manual, not an automatic failover. With a tax document, \"try the other provider\" after a timeout can mean two invoices for the same sale, because a timeout doesn't tell you whether the first one was issued. Idempotency comes from an ID we own: every issuance carries a UUID generated by Vox as the integration reference, and resending the same issuance doesn't create a second invoice."
+    },
+    {
+      "type": "paragraph",
+      "text": "Provider webhooks fail too: one of them turns its webhook off after five failed deliveries. A cron every 10 minutes reconciles — it re-enables the webhook and polls pending invoices. Money is stored in integer cents, and purchase operations that touch inventory and finance run as Postgres functions with `FOR UPDATE`."
+    },
+    {
+      "type": "heading",
+      "text": "What broke in production",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "An honest design doc ends with what the design didn't foresee. Three incidents, because each teaches something different."
+    },
+    {
+      "type": "heading",
+      "text": "1. The debounce that never fired",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "The first version of the debounce was an in-memory `setTimeout`: return 200 to the webhook and process the conversation a few seconds later. It worked in development. On Vercel, the function is frozen as soon as the response goes out — the timer never fired and the agent simply didn't reply. The fix was moving the work into `after()`, which keeps the invocation alive until it finishes, with the route's duration limit raised to fit the wait window."
+    },
+    {
+      "type": "code",
+      "code": "// Before: the timer lives in a function that is frozen after the response\nsetTimeout(() => runAgent(conversationId), debounceMs)\nreturn new Response(\"ok\")\n\n// After (simplified): after() keeps the invocation alive until the work ends\nafter(async () => {\n  await sleep(debounceMs)\n  if (await hasNewerMessage(conversationId, seq)) return // a newer burst owns it\n  await runAgentWithLease(conversationId)\n})\nreturn new Response(\"ok\")",
+      "language": "typescript"
+    },
+    {
+      "type": "paragraph",
+      "text": "Lesson: in serverless, \"after the response\" doesn't exist unless the platform guarantees it. All background work needs an explicit owner."
+    },
+    {
+      "type": "heading",
+      "text": "2. Three messages, two bookings",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "With the debounce working, the next problem showed up: a burst of three messages landed on different instances, two agent runs worked on the same conversation at the same time and each booked a different slot. An in-memory debounce doesn't coordinate servers. The fix was the Postgres lease lock described in decision 1 — the database, already the source of truth, also became the point of mutual exclusion."
+    },
+    {
+      "type": "paragraph",
+      "text": "Lesson: distributed concurrency shows up on the first day there's more than one instance, not when traffic gets big. And the test that would catch it needs two simultaneous runs, not one."
+    },
+    {
+      "type": "heading",
+      "text": "3. The silent 1,000-row ceiling",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Product search loaded the clinic's catalog and filtered it in the app. PostgREST returns at most 1,000 rows by default — no error, no warning. At a clinic with a large catalog, the list came back cut off alphabetically: 44% of products didn't show up in search, and barcode scans even got linked to the wrong product. The fix was moving the search into the database, with filter and limit in SQL, instead of fetching everything and filtering in memory."
+    },
+    {
+      "type": "paragraph",
+      "text": "Lesson: every default limit in a layer you didn't write is a bug waiting for the right customer. No test with sample data would have caught this; only production data did."
+    },
+    {
+      "type": "heading",
+      "text": "What I would change at scale",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The current design is right for the current size and has known limits. If load grew by one or two orders of magnitude, these would be the changes, in order:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Transactions where there's manual rollback today.** Several multi-step writes are sequential calls with a manual undo on error. The ones that touch money and inventory are already Postgres functions with a transaction; the rest should follow.",
+        "**A real queue for the agent.** The `after()` + lease lock pair handles today's volume. Under heavy traffic, the debounce moves to Redis and processing to a queue with one consumer per conversation, as the code itself already notes.",
+        "**Clinic isolation tested in CI.** RLS tests are manual scripts today. With more people touching the schema, they need to run on every PR against a real Postgres.",
+        "**Migrations through the pipeline**, not applied by hand."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "paragraph",
+      "text": "None of these changes is worth making early. Queues, caches and microservices are answers to measured problems; added early, they become operating cost for a problem that doesn't exist. The full case, with numbers and screens, is on the [Vox page](/en/projetos/vox-pet-digital)."
+    }
+  ],
+  "blocks_es": [
+    {
+      "type": "paragraph",
+      "text": "Un diagrama de arquitectura casi nunca es lo difícil. Lo difícil es justificarlo: por qué este componente y no otro, qué pasa cuando falla, qué cambia con diez veces más carga. Este post es el design doc de un sistema que construí y opero — Vox Pet Digital, un ERP vertical para clínicas veterinarias y pet shops con un agente de IA que atiende a los tutores por WhatsApp — escrito en el formato que los equipos de ingeniería usan para decidir arquitectura: requisitos, diseño, decisiones con la alternativa descartada, lo que se rompió y lo que cambiaría."
+    },
+    {
+      "type": "paragraph",
+      "text": "Una restricción atraviesa todo y explica la mayoría de las decisiones: **un solo ingeniero**. Fui CTO, cofundador y el único ingeniero, de mayo a diciembre de 2026. Cada pieza de infraestructura que agregara era una pieza que tendría que operar solo a las 3 de la mañana. Los números de abajo son del repositorio y de la base de producción al 02/12/2026."
+    },
+    {
+      "type": "heading",
+      "text": "Contexto y requisitos",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Las clínicas veterinarias manejan agenda, historia clínica, ventas, inventario, finanzas, facturación y atención al mismo tiempo, casi siempre repartidos entre planillas, sistemas genéricos y el WhatsApp de la recepción. Vox junta todo eso en un ERP y pone una \"secretaria de IA\" en el WhatsApp de la clínica, que responde dudas, consulta precios, registra tutor y mascota, encuentra horarios y agenda."
+    },
+    {
+      "type": "heading",
+      "text": "Funcionales",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "El agente ejecuta acciones reales en el ERP (agendar, registrar, consultar el catálogo) y pasa la conversación al equipo cuando no debe o no sabe responder.",
+        "Cada clínica ve solo sus propios datos; una red (casa matriz y sucursales) comparte clientes entre las unidades.",
+        "Emisión de facturas fiscales brasileñas (NFC-e, NFS-e, NF-e) y suscripción del SaaS con tarjeta y Pix Automático.",
+        "La clínica elige cómo conectar WhatsApp: el número que ya usa o la API oficial de Meta."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "No funcionales",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "El **aislamiento entre clínicas** no se negocia: una historia clínica filtrada entre clientes termina con el producto.",
+        "**Latencia de conversación**: el tutor espera respuesta en segundos, no en minutos. Hoy el agente responde en ~3 s, herramientas incluidas.",
+        "**Costo previsible por clínica**: cada respuesta del modelo cuesta dinero y el plan con IA tiene precio fijo.",
+        "**Operación simple**: un ingeniero, sin guardia dedicada."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Escala, en órdenes de magnitud",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "117 cuentas de clínicas (18 pagando), 40,4 mil mensajes de WhatsApp en la plataforma, 2.174 ejecuciones del agente en 23 clínicas y R$ 372 mil procesados por las clínicas en los últimos 30 días. Es escala de producto real, no de big tech — y eso importa: el diseño correcto para miles de mensajes al mes no es el correcto para miles por segundo, y la última sección trata justamente de esa diferencia."
+    },
+    {
+      "type": "heading",
+      "text": "Visión general",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Dos procesos y una base de datos. Una app **Next.js 16 en Vercel** concentra producto, agente y jobs: App Router, Server Actions, 24 rutas de API y 9 crons. Un **worker en Express con Baileys** mantiene las sesiones de WhatsApp que no usan la API oficial. El **Postgres de Supabase** guarda todo — 120 tablas, 175 políticas de RLS y pgvector para el conocimiento de cada clínica. Prisma solo se encarga del schema y las migrations; en runtime, la app habla con la base por supabase-js."
+    },
+    {
+      "type": "image",
+      "src": "/vox-system-overview.svg",
+      "alt": "Visión general de Vox: el equipo usa la app Next.js en Vercel; los tutores llegan por WhatsApp, por la API oficial de Meta o por un worker Baileys. Una ruta de webhook deduplica, hace debounce con after(), toma un lease lock en Postgres y ejecuta el agente. El Postgres de Supabase guarda todo con RLS por clínica y pgvector. OpenAI, Stripe y los proveedores fiscales quedan detrás de la app. Sin cola, sin Redis, sin microservicios.",
+      "width": 960,
+      "height": 600
+    },
+    {
+      "type": "paragraph",
+      "text": "Lo que no está en el diagrama dice tanto como lo que está: no hay cola, no hay Redis, no hay microservicios. Las próximas secciones explican por qué, y dónde eso se paga."
+    },
+    {
+      "type": "heading",
+      "text": "Decisión 1: sin cola — debounce, lease lock y after()",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "El tutor no escribe un mensaje; escribe tres: \"hola\", \"quería agendar un baño\", \"para Thor mañana\". Si el agente responde a cada uno, responde tres veces, cada vez con menos contexto. El requisito pasa a ser: **esperar a que termine la ráfaga y procesar la conversación una sola vez**, aunque los mensajes caigan en servidores distintos."
+    },
+    {
+      "type": "paragraph",
+      "text": "La alternativa obvia es una cola con un consumidor único por conversación (Redis con BullMQ, por ejemplo). Resuelve orden y exclusión mutua, pero es un servicio más para aprovisionar, monitorear y pagar — operado por una persona. El diseño elegido usa lo que ya existía:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Deduplicación en la entrada.** El webhook guarda el mensaje bajo `UNIQUE(clinic_id, wa_message_id)`. Un reenvío del proveedor viola la constraint y se trata como duplicado, sin procesarse de nuevo.",
+        "**Debounce por clínica.** Después de responder 200 al proveedor, el procesamiento sigue dentro de `after()` de Next.js: espera una ventana configurable (5 s por defecto, hasta 120 s) y solo continúa si no llegó ningún mensaje más nuevo en ese tiempo.",
+        "**Lease lock en Postgres.** Antes de llamar al modelo, la ejecución intenta adquirir un lock por conversación con un `UPDATE` condicional en `ai_lock_until`, con TTL de 150 s. Solo una ejecución por conversación gana; las demás esperan o desisten.",
+        "**Descarte de respuestas obsoletas.** Cuando el modelo termina, el agente verifica si llegó un mensaje nuevo — del tutor o del equipo — mientras pensaba. Si llegó, la respuesta se descarta en lugar de atropellar la conversación."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "code",
+      "code": "-- Acquire the per-conversation lease (simplified).\n-- Succeeds only if nobody holds a live lease; returns no row otherwise.\nUPDATE whatsapp_conversations\nSET ai_lock_until = now() + interval '150 seconds'\nWHERE id = $1\n  AND (ai_lock_until IS NULL OR ai_lock_until < now())\nRETURNING id;",
+      "language": "sql"
+    },
+    {
+      "type": "paragraph",
+      "text": "El lock tiene TTL porque una función serverless muere sin avisar: si la ejecución que lo tenía se cae, expira solo y la conversación no queda trabada. Y **falla abierto**: si la base no responde al lock, el agente sigue. Es deliberado — una respuesta duplicada ocasional cuesta menos que un tutor sin respuesta —, pero es un trade-off, no un detalle. El propio código marca el punto de cambio: con tráfico alto, este debounce pasa a Redis."
+    },
+    {
+      "type": "heading",
+      "text": "Decisión 2: multi-tenant con RLS resuelto en SQL",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Todas las clínicas comparten la misma base y las mismas tablas, con `clinic_id` en cada fila y Row Level Security en Postgres. Una base por cliente daría aislamiento físico, pero convertiría cada migration en 117 migrations — inviable para una persona. Los trade-offs entre las tres estrategias están en el post sobre [multi-tenancy con PostgreSQL](/es/posts/multi-tenant-architecture-postgresql)."
+    },
+    {
+      "type": "paragraph",
+      "text": "El detalle que importa es **dónde se resuelve el tenant**. La app no inyecta la clínica en la conexión; las políticas llaman a `current_clinic_id()`, una función `SECURITY DEFINER` que lee la clínica activa del usuario a partir del JWT y solo la devuelve si tiene vínculo con ella. Un bug en la app que olvide un filtro no filtra datos: la base lo niega. Hasta el soporte de la plataforma, para entrar en una clínica, recibe un vínculo temporal — no un bypass."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Casa matriz y sucursales.** El primer diseño para redes fue una columna `parent_clinic_id` en la tabla de clínicas. Se descartó: las políticas quedaban torcidas, cada una subiendo y bajando el árbol, y se rompían cuando cambiaba la matriz. El diseño final tiene una entidad `organizations` y una función `network_clinic_ids()` usada por las políticas que necesitan ver la red; los clientes se comparten por `organization_id`."
+    },
+    {
+      "type": "paragraph",
+      "text": "**El costo del RLS que nadie cuenta: niega en silencio.** Un `DELETE` bloqueado por una política no da error — afecta cero filas y el cliente recibe éxito. La corrección fue pedir las filas de vuelta (`.select()`) y tratar cero como falla. Webhooks, crons y el agente corren con la clave de servicio, que ignora RLS; en esos caminos, el alcance por clínica es responsabilidad del código, y ahí la revisión tiene que ser más dura."
+    },
+    {
+      "type": "heading",
+      "text": "Decisión 3: dos proveedores de WhatsApp, elegidos por clínica",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "El camino rápido para conectar el WhatsApp de una clínica es Baileys, que conecta el número existente como si fuera WhatsApp Web. Funciona el día de la implantación, pero no es oficial y tiene riesgo de que bloqueen el número. La API oficial de Meta (Cloud API) no tiene ese riesgo, pero exige aprobación y otro flujo de conexión."
+    },
+    {
+      "type": "paragraph",
+      "text": "La decisión fue soportar los dos, **por clínica y sin big bang**: cada clínica tiene un proveedor (`baileys` o `cloud_api`), las dos entradas llegan a la misma ruta de webhook y el envío pasa por una abstracción única. La entrada de Meta valida la firma HMAC (`X-Hub-Signature-256`, con comparación en tiempo constante); la del worker usa token. Los tokens de la Cloud API se guardan cifrados con AES-256-GCM. Una clínica cambia de proveedor sin que cambie nada por encima de la abstracción."
+    },
+    {
+      "type": "paragraph",
+      "text": "El precio es operar un proceso con estado fuera de Vercel: el worker mantiene un socket por clínica, guarda credenciales en disco persistente y se reconecta con backoff exponencial."
+    },
+    {
+      "type": "heading",
+      "text": "Decisión 4: el agente actúa, el código verifica",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "El agente usa el AI SDK con gpt-4o, 20 herramientas tipadas y hasta 8 pasos por respuesta. La regla de diseño es que **el modelo propone y el servidor decide**: las herramientas validan en el servidor y rechazan IDs inventados, horarios ocupados y servicios cambiados. Encima de eso hay guardas en el código: si la respuesta afirma un turno que ninguna herramienta confirmó, el agente se llama una vez más y, si insiste, la conversación pasa al equipo."
+    },
+    {
+      "type": "paragraph",
+      "text": "El humano en el circuito es parte del diseño, no un fallback: cuando no sabe, el agente le pregunta a la veterinaria por su WhatsApp, y la orientación se convierte en conocimiento de la clínica (RAG con pgvector), reutilizado en casos parecidos. Cuando el equipo toma la conversación, la IA sale."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Modelo elegido con datos, no con hype.** Una batería de evals ejecuta el agente real contra un mundo simulado en memoria, que rechaza lo que la base rechazaría, con escenarios tomados de conversaciones reales que salieron mal. Cinco modelos comparados: gpt-4o aprobó el 100% en 2,9 s; gpt-5.5 también aprobó todo, pero en 5,2 s; gpt-5-mini tardó 13,7 s. Los más chicos fallaban justamente en confirmar y agendar. Todo cambio de prompt o herramienta pasa por la batería antes del deploy — el método está en el post sobre [evals para cualquier app con LLM](/es/posts/evals-for-any-llm-app)."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Costo como requisito.** El prompt se divide en un prefijo estable (reglas y persona de la clínica) y un contexto variable por turno, con clave de caché por clínica. La entrada en caché subió de ~5% a 80–96%, y el costo medio por respuesta bajó de US$ 0,073 a US$ 0,036. Cada llamada registra tokens y costo en dólares, y cada clínica tiene cuota."
+    },
+    {
+      "type": "heading",
+      "text": "Decisión 5: lo fiscal detrás de una interfaz, con idempotencia propia",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "La emisión de facturas depende de un proveedor externo, y los proveedores externos cambian de precio, de API y de calidad. La emisión pasa por una interfaz `FiscalProvider` con dos adaptadores (Focus NFe y Spedy), y el proveedor se elige por clínica."
+    },
+    {
+      "type": "paragraph",
+      "text": "La elección es manual, no un failover automático. En un documento fiscal, \"intentar con el otro proveedor\" después de un timeout puede significar dos facturas para la misma venta, porque el timeout no dice si la primera se emitió. La idempotencia viene de un identificador nuestro: cada emisión lleva un UUID generado por Vox como referencia de integración, y reenviar la misma emisión no crea una segunda factura."
+    },
+    {
+      "type": "paragraph",
+      "text": "El webhook del proveedor también falla: uno de ellos desactiva el webhook después de cinco entregas con error. Un cron cada 10 minutos concilia — reactiva el webhook y consulta las facturas pendientes. El dinero se guarda en centavos enteros, y las operaciones de compra que tocan inventario y finanzas corren en funciones de Postgres con `FOR UPDATE`."
+    },
+    {
+      "type": "heading",
+      "text": "Lo que se rompió en producción",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Un design doc honesto termina con lo que el diseño no previó. Tres incidentes, porque cada uno enseña algo distinto."
+    },
+    {
+      "type": "heading",
+      "text": "1. El debounce que nunca se disparaba",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "La primera versión del debounce era un `setTimeout` en memoria: responder 200 al webhook y procesar la conversación unos segundos después. En desarrollo funcionaba. En Vercel, la función se congela apenas sale la respuesta — el timer nunca se disparaba y el agente simplemente no respondía. La corrección fue mover el trabajo a `after()`, que mantiene viva la invocación hasta el final, con el límite de duración de la ruta ajustado para que entre la ventana de espera."
+    },
+    {
+      "type": "code",
+      "code": "// Before: the timer lives in a function that is frozen after the response\nsetTimeout(() => runAgent(conversationId), debounceMs)\nreturn new Response(\"ok\")\n\n// After (simplified): after() keeps the invocation alive until the work ends\nafter(async () => {\n  await sleep(debounceMs)\n  if (await hasNewerMessage(conversationId, seq)) return // a newer burst owns it\n  await runAgentWithLease(conversationId)\n})\nreturn new Response(\"ok\")",
+      "language": "typescript"
+    },
+    {
+      "type": "paragraph",
+      "text": "Lección: en serverless, \"después de la respuesta\" no existe a menos que la plataforma lo garantice. Todo trabajo en segundo plano necesita un dueño explícito."
+    },
+    {
+      "type": "heading",
+      "text": "2. Tres mensajes, dos turnos",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Con el debounce funcionando, apareció el siguiente problema: una ráfaga de tres mensajes cayó en instancias distintas, dos ejecuciones del agente corrieron al mismo tiempo sobre la misma conversación y cada una agendó un horario diferente. Un debounce en memoria no coordina servidores. La corrección fue el lease lock en Postgres descrito en la decisión 1 — la base, que ya era la fuente de verdad, pasó a ser también el punto de exclusión mutua."
+    },
+    {
+      "type": "paragraph",
+      "text": "Lección: la concurrencia distribuida aparece el primer día en que hay más de una instancia, no cuando el tráfico crece. Y el test que la atraparía necesita dos ejecuciones simultáneas, no una."
+    },
+    {
+      "type": "heading",
+      "text": "3. El techo silencioso de 1.000 filas",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "La búsqueda de productos cargaba el catálogo de la clínica y filtraba en la app. PostgREST, por defecto, devuelve como máximo 1.000 filas — sin error, sin aviso. En una clínica con catálogo grande, la lista venía cortada en orden alfabético: el 44% de los productos no aparecía en la búsqueda, y lecturas de código de barras llegaron a vincularse al producto equivocado. La corrección fue llevar la búsqueda a la base, con filtro y límite en SQL, en lugar de traer todo y filtrar en memoria."
+    },
+    {
+      "type": "paragraph",
+      "text": "Lección: todo límite por defecto de una capa que no escribiste es un bug esperando al cliente indicado. Ningún test con datos de ejemplo lo habría atrapado; solo los datos de producción."
+    },
+    {
+      "type": "heading",
+      "text": "Lo que cambiaría a escala",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "El diseño actual es correcto para el tamaño actual y tiene límites conocidos. Si la carga creciera uno o dos órdenes de magnitud, estos serían los cambios, en orden:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Transacciones donde hoy hay rollback manual.** Varias escrituras de varios pasos son llamadas secuenciales, con deshacer manual en caso de error. Las que tocan dinero e inventario ya son funciones de Postgres con transacción; el resto debería seguir el mismo camino.",
+        "**Una cola de verdad para el agente.** El par `after()` + lease lock aguanta el volumen de hoy. Con tráfico alto, el debounce pasa a Redis y el procesamiento a una cola con un consumidor por conversación, como el propio código ya anota.",
+        "**Aislamiento entre clínicas probado en el CI.** Los tests de RLS hoy son scripts manuales. Con más gente tocando el schema, tienen que correr en cada PR contra un Postgres real.",
+        "**Migrations por el pipeline**, no aplicadas a mano."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "paragraph",
+      "text": "Ninguno de estos cambios vale la pena antes de tiempo. Cola, caché y microservicios son respuestas a problemas medidos; agregados antes, se vuelven costo operativo para un problema que no existe. El caso completo, con números y pantallas, está en la [página de Vox](/es/projetos/vox-pet-digital)."
+    }
+  ],
+  "blocks_jp": [
+    {
+      "type": "paragraph",
+      "text": "アーキテクチャ図を描くこと自体が難しいことはほとんどありません。難しいのは正当化です。なぜ他ではなくこのコンポーネントなのか、それが落ちたら何が起きるのか、負荷が10倍になったら何が変わるのか。この記事は、私が構築・運用しているシステム——動物病院とペットショップ向けの業種特化型ERPで、WhatsAppで飼い主に対応するAIエージェントを備えたVox Pet Digital——のデザインドキュメントです。エンジニアリングチームがアーキテクチャを決めるときの形式で書いています：要件、設計、却下した代替案を含む意思決定、本番で壊れたこと、そして今なら変えること。"
+    },
+    {
+      "type": "paragraph",
+      "text": "すべてを貫き、ほとんどの選択を説明する制約が1つあります：**エンジニアは1人だけ**。2026年5月から12月まで、私はCTO兼共同創業者で、唯一のエンジニアでした。インフラを1つ足すたびに、それは午前3時に私が1人で運用しなければならないものになります。以下の数字は2026年12月2日時点のリポジトリと本番データベースのものです。"
+    },
+    {
+      "type": "heading",
+      "text": "背景と要件",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "動物病院は、予約、カルテ、販売、在庫、会計、税務インボイス、顧客対応を同時に回しており、その多くはスプレッドシートや汎用システム、受付のWhatsAppに散らばっています。Voxはそれを1つのERPにまとめ、病院のWhatsAppに「AI受付係」を置きます。質問に答え、料金を調べ、飼い主とペットを登録し、空き枠を探して予約します。"
+    },
+    {
+      "type": "heading",
+      "text": "機能要件",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "エージェントはERP上で実際の操作（予約、登録、カタログ照会）を実行し、答えるべきでない・答えられないときはスタッフに会話を引き継ぐ。",
+        "各病院は自院のデータだけを見る。チェーン（本院と分院）は院をまたいで顧客を共有する。",
+        "ブラジルの税務インボイス（NFC-e、NFS-e、NF-e）の発行と、カードおよびPix AutomáticoによるSaaSのサブスクリプション。",
+        "病院はWhatsAppの接続方法を選べる：既存の番号か、Metaの公式APIか。"
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "非機能要件",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "**病院間の分離**は譲れない：カルテが顧客間で漏れたら、プロダクトは終わる。",
+        "**会話のレイテンシ**：飼い主は数分ではなく数秒で返信を期待する。現在、エージェントはツール実行込みで約3秒で応答する。",
+        "**病院ごとの予測可能なコスト**：モデルの応答には1回ごとにお金がかかり、AIプランは定額。",
+        "**シンプルな運用**：エンジニア1人、専任のオンコールなし。"
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "規模（桁感）",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "病院アカウント117件（有料18件）、プラットフォーム上のWhatsAppメッセージ4.04万件、23院でのエージェント実行2,174回、直近30日間に病院が処理した金額R$ 37.2万（約7万米ドル）。これはビッグテックではなく実プロダクトの規模であり、それが重要です。月に数千件のメッセージに適した設計は、毎秒数千件に適した設計ではありません。最後の節はまさにその差についてです。"
+    },
+    {
+      "type": "heading",
+      "text": "全体像",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "プロセスが2つとデータベースが1つ。**Vercel上のNext.js 16アプリ**がプロダクト、エージェント、ジョブを担います：App Router、Server Actions、24のAPIルート、9つのcron。**Baileysを動かすExpressのワーカー**が、公式APIを使わないWhatsAppセッションを維持します。**SupabaseのPostgres**がすべてを保存します——120テーブル、175のRLSポリシー、病院ごとのナレッジ用のpgvector。Prismaはスキーマとマイグレーションだけを担当し、実行時はsupabase-js経由でデータベースにアクセスします。"
+    },
+    {
+      "type": "image",
+      "src": "/vox-system-overview.svg",
+      "alt": "Voxの全体像：スタッフはVercel上のNext.jsアプリを使い、飼い主はWhatsApp経由でMetaの公式APIまたはBaileysワーカーから届く。1つのWebhookルートが重複排除し、after()でデバウンスし、Postgresでリースロックを取得してエージェントを実行する。SupabaseのPostgresが病院ごとのRLSとpgvectorですべてを保存する。OpenAI、Stripe、税務プロバイダーはアプリの背後にある。キューなし、Redisなし、マイクロサービスなし。",
+      "width": 960,
+      "height": 600
+    },
+    {
+      "type": "paragraph",
+      "text": "図にないものは、図にあるものと同じくらい多くを語ります：キューも、Redisも、マイクロサービスもありません。以下の節でその理由と、そのツケがどこで回ってくるかを説明します。"
+    },
+    {
+      "type": "heading",
+      "text": "決定1：キューなし——デバウンス、リースロック、after()",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "飼い主はメッセージを1通ではなく3通送ります：「こんにちは」「シャンプーを予約したい」「トールの、明日で」。エージェントが1通ずつ答えると、文脈が足りないまま3回答えることになります。要件はこうなります：**連投が終わるのを待ち、会話を1回だけ処理する**。メッセージが別々のサーバーに届いてもです。"
+    },
+    {
+      "type": "paragraph",
+      "text": "明白な代替案は、会話ごとに単一のコンシューマーを持つキュー（たとえばRedisとBullMQ）です。順序と排他制御は解決しますが、プロビジョニングし、監視し、費用を払うサービスが1つ増えます——しかも運用するのは1人です。選んだ設計は、すでにあるものを使います："
+    },
+    {
+      "type": "list",
+      "items": [
+        "**入口での重複排除。** Webhookはメッセージを`UNIQUE(clinic_id, wa_message_id)`のもとで保存する。プロバイダーの再送は制約違反になり、重複として扱われ、二重に処理されない。",
+        "**病院ごとのデバウンス。** プロバイダーに200を返した後、処理はNext.jsの`after()`の中で続く：設定可能な待ち時間（デフォルト5秒、最大120秒）を待ち、その間により新しいメッセージが来ていなければ進む。",
+        "**Postgresでのリースロック。** モデルを呼ぶ前に、実行は`ai_lock_until`に対する条件付き`UPDATE`で会話ごとのロックを取ろうとする（TTLは150秒）。会話ごとに勝つのは1つの実行だけで、他は待つか諦める。",
+        "**古くなった返信の破棄。** モデルの処理が終わったら、考えている間に新しいメッセージ（飼い主またはスタッフから）が来ていないか確認する。来ていれば、会話を踏みにじらないよう返信を捨てる。"
+      ],
+      "ordered": true
+    },
+    {
+      "type": "code",
+      "code": "-- Acquire the per-conversation lease (simplified).\n-- Succeeds only if nobody holds a live lease; returns no row otherwise.\nUPDATE whatsapp_conversations\nSET ai_lock_until = now() + interval '150 seconds'\nWHERE id = $1\n  AND (ai_lock_until IS NULL OR ai_lock_until < now())\nRETURNING id;",
+      "language": "sql"
+    },
+    {
+      "type": "paragraph",
+      "text": "ロックにTTLがあるのは、サーバーレス関数が予告なく落ちるからです。ロックを持つ実行が落ちても、ロックは自然に失効し、会話が詰まることはありません。そしてロックは**フェイルオープン**です。データベースがロックに応答しなければ、エージェントは処理を続けます。これは意図的です——まれな二重返信のコストは、返信がもらえない飼い主のコストより小さい——が、細部ではなくトレードオフです。コード自体に切り替えポイントが書かれています：トラフィックが多くなったら、このデバウンスはRedisに移す。"
+    },
+    {
+      "type": "heading",
+      "text": "決定2：SQL内で解決するRLSによるマルチテナント",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "すべての病院が同じデータベースと同じテーブルを共有し、各行に`clinic_id`を持ち、PostgresのRow Level Securityで守ります。顧客ごとにデータベースを分ければ物理的に分離できますが、マイグレーション1回が117回になります——1人では無理です。3つの戦略のトレードオフは[PostgreSQLによるマルチテナンシー](/jp/posts/multi-tenant-architecture-postgresql)の記事にまとめています。"
+    },
+    {
+      "type": "paragraph",
+      "text": "重要なのは**テナントをどこで解決するか**です。アプリは接続に病院を注入しません。ポリシーは`current_clinic_id()`を呼びます。これは`SECURITY DEFINER`の関数で、JWTからユーザーのアクティブな病院を読み取り、ユーザーがその病院に所属している場合にだけ返します。アプリのバグでフィルタを付け忘れてもデータは漏れません：データベースが拒否します。プラットフォームのサポートですら、病院に入るには一時的な所属を付与されます——バイパスではありません。"
+    },
+    {
+      "type": "paragraph",
+      "text": "**本院と分院。** チェーン向けの最初の設計は、病院テーブルの`parent_clinic_id`カラムでした。これは却下しました：ポリシーがねじれ、1つ1つがツリーを上り下りする必要があり、本院が変わると壊れたからです。最終設計は`organizations`エンティティと、チェーンを見る必要があるポリシーが使う`network_clinic_ids()`関数です。顧客は`organization_id`で共有されます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "**誰も語らないRLSのコスト：黙って拒否する。** ポリシーでブロックされた`DELETE`はエラーになりません——影響行数がゼロになるだけで、クライアントには成功が返ります。修正は、行を返してもらい（`.select()`）、ゼロを失敗として扱うことでした。Webhook、cron、エージェントはRLSを無視するサービスキーで動きます。これらの経路では病院ごとのスコープはコードの責任であり、レビューを最も厳しくすべきなのはそこです。"
+    },
+    {
+      "type": "heading",
+      "text": "決定3：病院ごとに選ぶ2つのWhatsAppプロバイダー",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "病院のWhatsAppを接続する手早い方法はBaileysで、既存の番号をWhatsApp Webのようにつなぎます。導入初日から動きますが、非公式で、番号がBANされるリスクがあります。Metaの公式Cloud APIにはそのリスクはありませんが、承認と別の接続フローが必要です。"
+    },
+    {
+      "type": "paragraph",
+      "text": "決定は両方をサポートすること、**病院ごとに、一斉切り替えなしで**、でした。各病院がプロバイダー（`baileys`または`cloud_api`）を持ち、両方の入口は同じWebhookルートに届き、送信は1つの抽象化を通ります。Meta側の入口はHMAC署名（`X-Hub-Signature-256`、定数時間比較）を検証し、ワーカー側はトークンを使います。Cloud APIのトークンはAES-256-GCMで暗号化して保存します。病院は、抽象化より上を何も変えずにプロバイダーを切り替えられます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "その代償は、Vercelの外でステートフルなプロセスを運用することです：ワーカーは病院ごとに1つのソケットを維持し、認証情報を永続ディスクに保存し、指数バックオフで再接続します。"
+    },
+    {
+      "type": "heading",
+      "text": "決定4：エージェントが動き、コードが確かめる",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "エージェントはAI SDKとgpt-4o、型付きツール20個を使い、1回の応答で最大8ステップ進みます。設計ルールは**モデルが提案し、サーバーが決める**です。ツールはサーバー側で検証し、でっち上げたID、埋まっている枠、取り違えたサービスを拒否します。さらにコード側のガードがあります：どのツールも確認していない予約を応答が主張したら、エージェントをもう一度だけ呼び、それでも主張するなら会話をスタッフに回します。"
+    },
+    {
+      "type": "paragraph",
+      "text": "ヒューマン・イン・ザ・ループはフォールバックではなく設計の一部です。わからないとき、エージェントは獣医師本人のWhatsAppで質問し、その指示は病院のナレッジ（pgvectorによるRAG）になって、似たケースで再利用されます。スタッフが会話を引き取ると、AIは退きます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "**モデルは流行ではなくデータで選ぶ。** 評価スイートが、本物のエージェントを、データベースが拒否するものを拒否するメモリ上のシミュレーション世界に対して走らせます。シナリオは、実際にうまくいかなかった会話から作っています。5つのモデルを比較しました：gpt-4oは2.9秒で合格率100%、gpt-5.5も全問合格でしたが5.2秒、gpt-5-miniは13.7秒かかりました。小さいモデルは、まさに「確認して予約する」で失敗していました。プロンプトやツールの変更はすべて、デプロイ前にこのスイートを通ります——手法は[あらゆるLLMアプリのための評価](/jp/posts/evals-for-any-llm-app)の記事にあります。"
+    },
+    {
+      "type": "paragraph",
+      "text": "**コストも要件。** プロンプトは、安定したプレフィックス（病院のルールとペルソナ）と、ターンごとに変わるコンテキストに分け、病院ごとのキャッシュキーを付けています。キャッシュされた入力は約5%から80〜96%に上がり、応答あたりの平均コストは0.073米ドルから0.036米ドルに下がりました。すべての呼び出しがトークンとドル建てコストを記録し、病院ごとにクォータがあります。"
+    },
+    {
+      "type": "heading",
+      "text": "決定5：インターフェースの背後に置く税務処理と、自前の冪等性",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "税務インボイスの発行は外部プロバイダーに依存し、外部プロバイダーは価格もAPIも品質も変わります。発行は2つのアダプター（Focus NFeとSpedy）を持つ`FiscalProvider`インターフェースを通り、プロバイダーは病院ごとに選びます。"
+    },
+    {
+      "type": "paragraph",
+      "text": "選択は手動で、自動フェイルオーバーではありません。税務書類では、タイムアウト後に「別のプロバイダーで試す」と、同じ販売に2枚のインボイスが発行されかねません。タイムアウトは、最初の1枚が発行されたかどうかを教えてくれないからです。冪等性は自前の識別子で担保します：発行のたびにVoxが生成したUUIDを連携用の参照として送り、同じ発行を再送しても2枚目は作られません。"
+    },
+    {
+      "type": "paragraph",
+      "text": "プロバイダーのWebhookも失敗します：あるプロバイダーは、配信が5回失敗するとWebhookを無効にします。10分ごとのcronが照合し、Webhookを再有効化して保留中のインボイスを問い合わせます。金額は整数のセンタボで保存し、在庫と会計に触れる購入処理は`FOR UPDATE`を使うPostgres関数として実行します。"
+    },
+    {
+      "type": "heading",
+      "text": "本番で壊れたこと",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "誠実なデザインドキュメントは、設計が予見できなかったことで締めくくります。3つのインシデントを挙げます。それぞれ違う教訓があるからです。"
+    },
+    {
+      "type": "heading",
+      "text": "1. 発火しないデバウンス",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "デバウンスの最初のバージョンは、メモリ上の`setTimeout`でした：Webhookに200を返し、数秒後に会話を処理する。開発環境では動きました。Vercelでは、レスポンスを返した瞬間に関数が凍結されます——タイマーは発火せず、エージェントはただ返信しませんでした。修正は処理を`after()`に移すことでした。`after()`は処理が終わるまで呼び出しを生かしておきます。あわせて、待ち時間が収まるようにルートの実行時間の上限を引き上げました。"
+    },
+    {
+      "type": "code",
+      "code": "// Before: the timer lives in a function that is frozen after the response\nsetTimeout(() => runAgent(conversationId), debounceMs)\nreturn new Response(\"ok\")\n\n// After (simplified): after() keeps the invocation alive until the work ends\nafter(async () => {\n  await sleep(debounceMs)\n  if (await hasNewerMessage(conversationId, seq)) return // a newer burst owns it\n  await runAgentWithLease(conversationId)\n})\nreturn new Response(\"ok\")",
+      "language": "typescript"
+    },
+    {
+      "type": "paragraph",
+      "text": "教訓：サーバーレスでは、プラットフォームが保証しない限り「レスポンスの後」は存在しない。バックグラウンドの処理には、すべて明示的な持ち主が必要です。"
+    },
+    {
+      "type": "heading",
+      "text": "2. 3通のメッセージ、2件の予約",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "デバウンスが動くと、次の問題が現れました：3通の連投が別々のインスタンスに届き、2つのエージェント実行が同じ会話を同時に処理し、それぞれが別の枠を予約したのです。メモリ上のデバウンスはサーバー間を調整しません。修正は決定1で説明したPostgresのリースロックでした——すでに信頼できる唯一の情報源だったデータベースが、排他制御の拠点にもなりました。"
+    },
+    {
+      "type": "paragraph",
+      "text": "教訓：分散並行性の問題は、トラフィックが大きくなったときではなく、インスタンスが2つ以上になった初日に現れる。そしてそれを捕まえるテストには、1つではなく2つの同時実行が必要です。"
+    },
+    {
+      "type": "heading",
+      "text": "3. 1,000行の静かな上限",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "商品検索は病院のカタログを読み込み、アプリ側でフィルタしていました。PostgRESTはデフォルトで最大1,000行しか返しません——エラーも警告もなしに。カタログが大きい病院では、一覧がアルファベット順で途中から切れていました：商品の44%が検索に出てこず、バーコードの読み取りが別の商品に紐づくことさえありました。修正は、全部取ってきてメモリでフィルタするのをやめ、SQLでフィルタとLIMITをかけて検索をデータベースに任せることでした。"
+    },
+    {
+      "type": "paragraph",
+      "text": "教訓：自分が書いていない層のデフォルトの上限は、すべて「その条件に当てはまる顧客」を待っているバグである。サンプルデータのテストでは捕まらず、捕まえたのは本番データだけでした。"
+    },
+    {
+      "type": "heading",
+      "text": "規模が大きくなったら変えること",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "現在の設計は現在の規模には正しく、限界もわかっています。負荷が1〜2桁増えたら、変更はこの順番です："
+    },
+    {
+      "type": "list",
+      "items": [
+        "**今は手動ロールバックのところにトランザクションを。** 複数ステップの書き込みの多くは逐次呼び出しで、エラー時は手動で取り消しています。お金と在庫に触れるものはすでにトランザクション付きのPostgres関数になっており、残りも同じ道をたどるべきです。",
+        "**エージェントに本物のキューを。** `after()`とリースロックの組み合わせは今日の量には耐えます。トラフィックが多くなったら、デバウンスはRedisへ、処理は会話ごとにコンシューマーを持つキューへ移します。コード自体にもそう書いてあります。",
+        "**病院間の分離をCIでテスト。** RLSのテストは今は手動のスクリプトです。スキーマに触る人が増えたら、すべてのPRで本物のPostgresに対して実行する必要があります。",
+        "**マイグレーションはパイプラインで**、手作業で適用しない。"
+      ],
+      "ordered": true
+    },
+    {
+      "type": "paragraph",
+      "text": "どの変更も、早すぎれば割に合いません。キュー、キャッシュ、マイクロサービスは計測された問題への答えであり、先回りして入れると、存在しない問題のための運用コストになります。数字と画面を含むケースの全体は[Voxのページ](/jp/projetos/vox-pet-digital)にあります。"
+    }
+  ],
+  "blocks_fr": [
+    {
+      "type": "paragraph",
+      "text": "Un schéma d'architecture est rarement le plus dur. Le plus dur, c'est de le justifier : pourquoi ce composant et pas un autre, ce qui se passe quand il tombe, ce qui change avec dix fois plus de charge. Ce post est le design doc d'un système que j'ai construit et que j'opère — Vox Pet Digital, un ERP vertical pour cliniques vétérinaires et animaleries, avec un agent IA qui répond aux propriétaires d'animaux sur WhatsApp — écrit au format que les équipes d'ingénierie utilisent pour décider d'une architecture : exigences, conception, décisions avec l'alternative écartée, ce qui a cassé et ce que je changerais."
+    },
+    {
+      "type": "paragraph",
+      "text": "Une contrainte traverse tout et explique la plupart des choix : **un seul ingénieur**. J'ai été CTO, cofondateur et le seul ingénieur, de mai à décembre 2026. Chaque brique d'infrastructure ajoutée était une brique que je devrais opérer seul à 3 h du matin. Les chiffres ci-dessous viennent du dépôt et de la base de production au 2 décembre 2026."
+    },
+    {
+      "type": "heading",
+      "text": "Contexte et exigences",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Les cliniques vétérinaires gèrent en même temps l'agenda, le dossier médical, les ventes, le stock, la finance, les factures fiscales et le service client, presque toujours éparpillés entre des tableurs, des logiciels génériques et le WhatsApp de l'accueil. Vox réunit tout cela dans un ERP et place une « secrétaire IA » sur le WhatsApp de la clinique, qui répond aux questions, consulte les prix, enregistre le propriétaire et l'animal, trouve des créneaux et prend rendez-vous."
+    },
+    {
+      "type": "heading",
+      "text": "Fonctionnelles",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "L'agent exécute de vraies actions dans l'ERP (prendre rendez-vous, enregistrer, consulter le catalogue) et passe la conversation à l'équipe quand il ne doit pas ou ne sait pas répondre.",
+        "Chaque clinique ne voit que ses propres données ; un réseau (siège et succursales) partage les clients entre ses établissements.",
+        "Émission des factures fiscales brésiliennes (NFC-e, NFS-e, NF-e) et abonnement au SaaS par carte et Pix Automático.",
+        "La clinique choisit comment connecter WhatsApp : le numéro qu'elle utilise déjà ou l'API officielle de Meta."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Non fonctionnelles",
+      "level": 3
+    },
+    {
+      "type": "list",
+      "items": [
+        "L'**isolation entre cliniques** n'est pas négociable : un dossier médical qui fuit entre clients, c'est la fin du produit.",
+        "**Latence de conversation** : le propriétaire attend une réponse en secondes, pas en minutes. Aujourd'hui l'agent répond en ~3 s, appels d'outils compris.",
+        "**Coût prévisible par clinique** : chaque réponse du modèle coûte de l'argent, et l'offre avec IA a un prix fixe.",
+        "**Exploitation simple** : un ingénieur, pas d'astreinte dédiée."
+      ],
+      "ordered": false
+    },
+    {
+      "type": "heading",
+      "text": "Échelle, en ordres de grandeur",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "117 comptes de cliniques (18 payants), 40,4 k messages WhatsApp sur la plateforme, 2 174 exécutions de l'agent dans 23 cliniques et 372 k R$ (~70 k US$) traités par les cliniques sur les 30 derniers jours. C'est l'échelle d'un vrai produit, pas d'une big tech — et c'est important : la bonne conception pour quelques milliers de messages par mois n'est pas la bonne pour des milliers par seconde, et la dernière section parle justement de cet écart."
+    },
+    {
+      "type": "heading",
+      "text": "Vue d'ensemble",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Deux processus et une base. Une **app Next.js 16 sur Vercel** concentre le produit, l'agent et les jobs : App Router, Server Actions, 24 routes d'API et 9 crons. Un **worker Express avec Baileys** maintient les sessions WhatsApp qui n'utilisent pas l'API officielle. Le **Postgres de Supabase** stocke tout — 120 tables, 175 politiques RLS et pgvector pour les connaissances de chaque clinique. Prisma ne gère que le schéma et les migrations ; à l'exécution, l'app parle à la base via supabase-js."
+    },
+    {
+      "type": "image",
+      "src": "/vox-system-overview.svg",
+      "alt": "Vue d'ensemble de Vox : l'équipe utilise l'app Next.js sur Vercel ; les propriétaires arrivent par WhatsApp, via l'API officielle de Meta ou un worker Baileys. Une route de webhook déduplique, fait le debounce avec after(), prend un lease lock dans Postgres et lance l'agent. Le Postgres de Supabase stocke tout avec RLS par clinique et pgvector. OpenAI, Stripe et les fournisseurs fiscaux sont derrière l'app. Pas de file, pas de Redis, pas de microservices.",
+      "width": 960,
+      "height": 600
+    },
+    {
+      "type": "paragraph",
+      "text": "Ce qui manque au schéma en dit autant que ce qui y figure : pas de file, pas de Redis, pas de microservices. Les sections suivantes expliquent pourquoi, et où se paie la facture."
+    },
+    {
+      "type": "heading",
+      "text": "Décision 1 : pas de file — debounce, lease lock et after()",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Un propriétaire n'envoie pas un message, il en envoie trois : « bonjour », « je voudrais un toilettage », « pour Thor demain ». Si l'agent répond à chacun, il répond trois fois, à chaque fois avec moins de contexte. L'exigence devient : **attendre la fin de la rafale et traiter la conversation une seule fois**, même si les messages arrivent sur des serveurs différents."
+    },
+    {
+      "type": "paragraph",
+      "text": "L'alternative évidente est une file avec un consommateur unique par conversation (Redis avec BullMQ, par exemple). Elle règle l'ordre et l'exclusion mutuelle, mais c'est un service de plus à provisionner, surveiller et payer — opéré par une seule personne. La conception choisie utilise ce qui existait déjà :"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Déduplication à l'entrée.** Le webhook enregistre le message sous `UNIQUE(clinic_id, wa_message_id)`. Une relivraison du fournisseur viole la contrainte et est traitée comme un doublon, jamais retraitée.",
+        "**Debounce par clinique.** Après avoir répondu 200 au fournisseur, le traitement continue dans `after()` de Next.js : il attend une fenêtre configurable (5 s par défaut, jusqu'à 120 s) et ne continue que si aucun message plus récent n'est arrivé entre-temps.",
+        "**Lease lock dans Postgres.** Avant d'appeler le modèle, l'exécution tente de prendre un verrou par conversation avec un `UPDATE` conditionnel sur `ai_lock_until`, avec un TTL de 150 s. Une seule exécution par conversation gagne ; les autres attendent ou abandonnent.",
+        "**Abandon des réponses périmées.** Quand le modèle termine, l'agent vérifie si un nouveau message — du propriétaire ou de l'équipe — est arrivé pendant qu'il réfléchissait. Si oui, la réponse est abandonnée au lieu d'écraser la conversation."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "code",
+      "code": "-- Acquire the per-conversation lease (simplified).\n-- Succeeds only if nobody holds a live lease; returns no row otherwise.\nUPDATE whatsapp_conversations\nSET ai_lock_until = now() + interval '150 seconds'\nWHERE id = $1\n  AND (ai_lock_until IS NULL OR ai_lock_until < now())\nRETURNING id;",
+      "language": "sql"
+    },
+    {
+      "type": "paragraph",
+      "text": "Le verrou a un TTL parce qu'une fonction serverless meurt sans prévenir : si l'exécution qui le détenait tombe, il expire tout seul et la conversation ne reste pas bloquée. Et il **échoue en mode ouvert** : si la base ne répond pas au verrou, l'agent continue. C'est délibéré — une réponse en double, rare, coûte moins qu'un propriétaire sans réponse —, mais c'est un compromis, pas un détail. Le code lui-même marque le point de bascule : avec un trafic élevé, ce debounce passe sur Redis."
+    },
+    {
+      "type": "heading",
+      "text": "Décision 2 : multi-tenant avec RLS résolu dans le SQL",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Toutes les cliniques partagent la même base et les mêmes tables, avec `clinic_id` sur chaque ligne et du Row Level Security dans Postgres. Une base par client donnerait une isolation physique, mais transformerait chaque migration en 117 migrations — intenable pour une seule personne. Les compromis entre les trois stratégies sont dans le post sur [le multi-tenant avec PostgreSQL](/fr/posts/multi-tenant-architecture-postgresql)."
+    },
+    {
+      "type": "paragraph",
+      "text": "Le détail qui compte, c'est **où le tenant est résolu**. L'app n'injecte pas la clinique dans la connexion ; les politiques appellent `current_clinic_id()`, une fonction `SECURITY DEFINER` qui lit la clinique active de l'utilisateur depuis le JWT et ne la renvoie que s'il y est rattaché. Un bug de l'app qui oublie un filtre ne fait pas fuir de données : la base refuse. Même le support de la plateforme reçoit un rattachement temporaire pour entrer dans une clinique — pas un contournement."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Siège et succursales.** La première conception pour les réseaux était une colonne `parent_clinic_id` sur la table des cliniques. Elle a été écartée : les politiques devenaient tordues, chacune devant monter et descendre l'arbre, et cassaient dès que le siège changeait. La conception finale a une entité `organizations` et une fonction `network_clinic_ids()` utilisée par les politiques qui doivent voir le réseau ; les clients sont partagés via `organization_id`."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Le coût du RLS dont personne ne parle : il refuse en silence.** Un `DELETE` bloqué par une politique ne lève pas d'erreur — il touche zéro ligne et le client reçoit un succès. La correction a été de redemander les lignes (`.select()`) et de traiter zéro comme un échec. Les webhooks, les crons et l'agent tournent avec la clé de service, qui ignore le RLS ; sur ces chemins, le cloisonnement par clinique est la responsabilité du code, et c'est là que la revue doit être la plus stricte."
+    },
+    {
+      "type": "heading",
+      "text": "Décision 3 : deux fournisseurs WhatsApp, choisis par clinique",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Le moyen rapide de connecter le WhatsApp d'une clinique, c'est Baileys, qui relie le numéro existant comme s'il s'agissait de WhatsApp Web. Ça marche le jour de l'installation, mais ce n'est pas officiel et le numéro risque d'être banni. L'API officielle de Meta (Cloud API) n'a pas ce risque, mais exige une validation et un autre parcours de connexion."
+    },
+    {
+      "type": "paragraph",
+      "text": "La décision a été de supporter les deux, **par clinique et sans big bang** : chaque clinique a un fournisseur (`baileys` ou `cloud_api`), les deux entrées arrivent sur la même route de webhook et l'envoi passe par une abstraction unique. L'entrée de Meta vérifie la signature HMAC (`X-Hub-Signature-256`, avec une comparaison en temps constant) ; celle du worker utilise un jeton. Les jetons de la Cloud API sont chiffrés en AES-256-GCM. Une clinique change de fournisseur sans que rien ne change au-dessus de l'abstraction."
+    },
+    {
+      "type": "paragraph",
+      "text": "Le prix, c'est d'opérer un processus avec état hors de Vercel : le worker garde un socket par clinique, stocke les identifiants sur un disque persistant et se reconnecte avec un backoff exponentiel."
+    },
+    {
+      "type": "heading",
+      "text": "Décision 4 : l'agent agit, le code vérifie",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "L'agent utilise l'AI SDK avec gpt-4o, 20 outils typés et jusqu'à 8 étapes par réponse. La règle de conception : **le modèle propose, le serveur décide**. Les outils valident côté serveur et refusent les ID inventés, les créneaux pris et les services échangés. Par-dessus, il y a des garde-fous dans le code : si la réponse annonce un rendez-vous qu'aucun outil n'a confirmé, l'agent est rappelé une fois et, s'il insiste, la conversation passe à l'équipe."
+    },
+    {
+      "type": "paragraph",
+      "text": "L'humain dans la boucle fait partie de la conception, ce n'est pas un plan B : quand il ne sait pas, l'agent pose la question à la vétérinaire sur son propre WhatsApp, et sa consigne devient une connaissance de la clinique (RAG avec pgvector), réutilisée dans les cas similaires. Quand l'équipe reprend la conversation, l'IA se retire."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Un modèle choisi avec des données, pas avec le battage.** Une batterie d'evals fait tourner le vrai agent contre un monde simulé en mémoire, qui refuse ce que la base refuserait, avec des scénarios tirés de vraies conversations qui ont mal tourné. Cinq modèles comparés : gpt-4o a réussi à 100 % en 2,9 s ; gpt-5.5 a aussi tout réussi, mais en 5,2 s ; gpt-5-mini a mis 13,7 s. Les plus petits échouaient justement sur « confirmer et réserver ». Tout changement de prompt ou d'outil passe par la batterie avant le déploiement — la méthode est dans le post sur [les evals pour toute app avec LLM](/fr/posts/evals-for-any-llm-app)."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Le coût comme exigence.** Le prompt est découpé en un préfixe stable (règles et persona de la clinique) et un contexte variable par tour, avec une clé de cache par clinique. L'entrée en cache est passée de ~5 % à 80–96 %, et le coût moyen par réponse est tombé de 0,073 US$ à 0,036 US$. Chaque appel enregistre les tokens et le coût en dollars, et chaque clinique a un quota."
+    },
+    {
+      "type": "heading",
+      "text": "Décision 5 : la fiscalité derrière une interface, avec notre propre idempotence",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "L'émission des factures fiscales dépend d'un fournisseur externe, et un fournisseur externe change de prix, d'API et de qualité. L'émission passe par une interface `FiscalProvider` avec deux adaptateurs (Focus NFe et Spedy), et le fournisseur est choisi par clinique."
+    },
+    {
+      "type": "paragraph",
+      "text": "Le choix est manuel, pas un basculement automatique. Pour un document fiscal, « essayer chez l'autre fournisseur » après un timeout peut vouloir dire deux factures pour la même vente, parce qu'un timeout ne dit pas si la première a été émise. L'idempotence vient d'un identifiant à nous : chaque émission porte un UUID généré par Vox comme référence d'intégration, et renvoyer la même émission ne crée pas de seconde facture."
+    },
+    {
+      "type": "paragraph",
+      "text": "Les webhooks des fournisseurs tombent aussi : l'un d'eux désactive son webhook après cinq livraisons en erreur. Un cron toutes les 10 minutes réconcilie — il réactive le webhook et interroge les factures en attente. L'argent est stocké en centimes entiers, et les opérations d'achat qui touchent au stock et à la finance tournent dans des fonctions Postgres avec `FOR UPDATE`."
+    },
+    {
+      "type": "heading",
+      "text": "Ce qui a cassé en production",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Un design doc honnête se termine par ce que la conception n'avait pas prévu. Trois incidents, parce que chacun enseigne quelque chose de différent."
+    },
+    {
+      "type": "heading",
+      "text": "1. Le debounce qui ne se déclenchait jamais",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "La première version du debounce était un `setTimeout` en mémoire : répondre 200 au webhook et traiter la conversation quelques secondes plus tard. En développement, ça marchait. Sur Vercel, la fonction est gelée dès que la réponse part — le timer ne se déclenchait jamais et l'agent ne répondait tout simplement pas. La correction a été de déplacer le travail dans `after()`, qui garde l'invocation en vie jusqu'à la fin, avec la limite de durée de la route relevée pour contenir la fenêtre d'attente."
+    },
+    {
+      "type": "code",
+      "code": "// Before: the timer lives in a function that is frozen after the response\nsetTimeout(() => runAgent(conversationId), debounceMs)\nreturn new Response(\"ok\")\n\n// After (simplified): after() keeps the invocation alive until the work ends\nafter(async () => {\n  await sleep(debounceMs)\n  if (await hasNewerMessage(conversationId, seq)) return // a newer burst owns it\n  await runAgentWithLease(conversationId)\n})\nreturn new Response(\"ok\")",
+      "language": "typescript"
+    },
+    {
+      "type": "paragraph",
+      "text": "Leçon : en serverless, « après la réponse » n'existe pas tant que la plateforme ne le garantit pas. Tout travail en arrière-plan a besoin d'un propriétaire explicite."
+    },
+    {
+      "type": "heading",
+      "text": "2. Trois messages, deux rendez-vous",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Une fois le debounce en place, le problème suivant est apparu : une rafale de trois messages est tombée sur des instances différentes, deux exécutions de l'agent ont tourné en même temps sur la même conversation et chacune a réservé un créneau différent. Un debounce en mémoire ne coordonne pas les serveurs. La correction a été le lease lock dans Postgres décrit dans la décision 1 — la base, déjà source de vérité, est aussi devenue le point d'exclusion mutuelle."
+    },
+    {
+      "type": "paragraph",
+      "text": "Leçon : la concurrence distribuée apparaît le premier jour où il y a plus d'une instance, pas quand le trafic devient important. Et le test qui l'attraperait a besoin de deux exécutions simultanées, pas d'une."
+    },
+    {
+      "type": "heading",
+      "text": "3. Le plafond silencieux de 1 000 lignes",
+      "level": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "La recherche de produits chargeait le catalogue de la clinique et filtrait dans l'app. PostgREST renvoie au plus 1 000 lignes par défaut — sans erreur, sans avertissement. Dans une clinique au gros catalogue, la liste arrivait coupée par ordre alphabétique : 44 % des produits n'apparaissaient pas dans la recherche, et des lectures de code-barres ont même été liées au mauvais produit. La correction a été de confier la recherche à la base, avec filtre et limite en SQL, au lieu de tout ramener et de filtrer en mémoire."
+    },
+    {
+      "type": "paragraph",
+      "text": "Leçon : chaque limite par défaut d'une couche que vous n'avez pas écrite est un bug qui attend le bon client. Aucun test avec des données d'exemple ne l'aurait attrapé ; seules les données de production l'ont fait."
+    },
+    {
+      "type": "heading",
+      "text": "Ce que je changerais à l'échelle",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "La conception actuelle est la bonne pour la taille actuelle et a des limites connues. Si la charge grandissait d'un ou deux ordres de grandeur, voici les changements, dans l'ordre :"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Des transactions là où il y a aujourd'hui un rollback manuel.** Plusieurs écritures en plusieurs étapes sont des appels séquentiels, avec une annulation manuelle en cas d'erreur. Celles qui touchent à l'argent et au stock sont déjà des fonctions Postgres avec transaction ; le reste devrait suivre.",
+        "**Une vraie file pour l'agent.** Le couple `after()` + lease lock tient le volume d'aujourd'hui. Avec un trafic élevé, le debounce passe sur Redis et le traitement sur une file avec un consommateur par conversation, comme le code le note déjà.",
+        "**L'isolation entre cliniques testée en CI.** Les tests RLS sont aujourd'hui des scripts manuels. Avec plus de monde sur le schéma, ils doivent tourner à chaque PR contre un vrai Postgres.",
+        "**Les migrations par le pipeline**, pas appliquées à la main."
+      ],
+      "ordered": true
+    },
+    {
+      "type": "paragraph",
+      "text": "Aucun de ces changements ne vaut la peine trop tôt. File, cache et microservices répondent à des problèmes mesurés ; ajoutés avant, ils deviennent un coût d'exploitation pour un problème qui n'existe pas. Le cas complet, avec chiffres et écrans, est sur la [page de Vox](/fr/projetos/vox-pet-digital)."
+    }
+  ]
+}

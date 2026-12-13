@@ -20,6 +20,7 @@ export async function SiteShell({ zone, children }: { zone: Zone; children: Reac
   const sections = {
     agente: section("agente", dict.nav.agent),
     sobre: section("sobre", dict.nav.about),
+    experiencia: section("experiencia", t(locale, { pt: "Experiência", en: "Experience", es: "Experiencia", jp: "経歴", fr: "Expérience" })),
     projetos: section("projetos", dict.nav.projects),
     engenharia: section("engenharia", dict.nav.engineering),
     posts: section("engenharia", dict.nav.engineering),

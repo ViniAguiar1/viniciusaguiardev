@@ -1,8 +1,9 @@
 import Image from "next/image"
-import { Blocks, Bot, Code2, FolderKanban, Home, Laptop, UserRound } from "lucide-react"
+import { Blocks, Bot, Code2, FolderKanban, Home, Laptop, UserRound, Briefcase } from "lucide-react"
 import { FaGithub, FaLinkedin, FaWhatsapp } from "react-icons/fa"
 import { getDictionary, getLocale, t } from "@repo/i18n/server"
 import { localePath } from "@repo/i18n"
+import { headline } from "./availability"
 import {
   Sidebar,
   SidebarContent,
@@ -16,6 +17,7 @@ import {
 import { SearchButton } from "./search-button"
 import { SidebarNavLink } from "./sidebar-nav-link"
 import { ZoneLink } from "./zone-link"
+import { OpenToWork } from "./open-to-work"
 
 const icon = "size-4"
 
@@ -33,6 +35,7 @@ export async function AppSidebar() {
       label: t(locale, { pt: "Trabalho", en: "Work", es: "Trabajo", jp: "仕事", fr: "Travail" }),
       links: [
         { href: localePath(locale, "/projetos"), label: dict.nav.projects, icon: <FolderKanban className={icon} /> },
+        { href: localePath(locale, "/experiencia"), label: t(locale, { pt: "Experiência", en: "Experience", es: "Experiencia", jp: "経歴", fr: "Expérience" }), icon: <Briefcase className={icon} /> },
         { href: localePath(locale, "/engenharia"), label: dict.nav.engineering, icon: <Code2 className={icon} /> },
         { href: localePath(locale, "/skills"), label: t(locale, { pt: "Skills", en: "Skills", es: "Skills", jp: "スキル", fr: "Skills" }), icon: <Blocks className={icon} /> },
         { href: localePath(locale, "/sobre"), label: dict.nav.about, icon: <UserRound className={icon} /> },
@@ -87,6 +90,7 @@ export async function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="gap-3 px-2 pb-3">
+        <OpenToWork compact />
         <div className="flex items-center gap-4 px-2 text-mu">
           <a href="https://github.com/ViniAguiar1" target="_blank" aria-label="GitHub" rel="noopener" className="hover:text-fg transition-colors">
             <FaGithub className="size-4" />
@@ -102,7 +106,7 @@ export async function AppSidebar() {
           <Image src="/vinicius.webp" alt="Vinicius Aguiar" width={32} height={32} className="size-8 rounded-full object-cover" priority />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-medium text-fg">Vinicius Aguiar</p>
-            <p className="truncate text-xs text-mu">Applied AI Engineer · Product Engineer</p>
+            <p className="truncate text-xs text-mu">{headline(locale)}</p>
           </div>
         </div>
       </SidebarFooter>

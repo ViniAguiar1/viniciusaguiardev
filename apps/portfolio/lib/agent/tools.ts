@@ -36,7 +36,7 @@ export const AGENT_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "search_portfolio",
     description:
-      "Semantic search over everything published on Vinicius's site: technical articles and case studies, projects and work experience. Returns the most relevant passages with their page URL. Use it for any question about what he has built, how he works, technologies, results or opinions. Search again with different wording when results are thin — one question often needs two or three searches.",
+      "Semantic search over everything published on Vinicius's site: technical articles and case studies, projects, work experience and recommendations from people who worked with him. Returns the most relevant passages with their page URL. Use it for any question about what he has built, how he works, technologies, results or opinions. Search again with different wording when results are thin — one question often needs two or three searches.",
     input_schema: {
       type: "object",
       properties: {
@@ -136,7 +136,7 @@ async function run(name: ToolName, input: unknown, { db, locale }: ToolContext):
             .join("\n"),
         )
         .join("\n\n")
-      return { content, sources: [{ title: "Sobre", url: localePath(locale, "/sobre") }], count: experiences.length }
+      return { content, sources: [{ title: "Experiência", url: localePath(locale, "/experiencia") }], count: experiences.length }
     }
   }
 }

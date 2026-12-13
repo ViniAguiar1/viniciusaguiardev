@@ -1,6 +1,6 @@
 # viniciusaguiar.dev
 
-Portfolio and technical blog by **Vinicius Aguiar** — Product Engineer specializing in React, Next.js, TypeScript and Node.js.
+Portfolio and technical blog by **Vinicius Aguiar** — software engineer focused on applied AI (LLM agents, evals, RAG), with TypeScript, Next.js and Postgres.
 
 **[viniciusaguiardev.com.br](https://viniciusaguiardev.com.br/)**
 
@@ -76,7 +76,7 @@ This project is licensed under the [MIT License](LICENSE).
 
 ## Author
 
-**Vinicius Aguiar** — Product Engineer
+**Vinicius Aguiar** — Software Engineer · Applied AI
 
 - [Portfolio](https://viniciusaguiardev.com.br/)
 - [LinkedIn](https://www.linkedin.com/in/viniciusaguiar-araujo/)

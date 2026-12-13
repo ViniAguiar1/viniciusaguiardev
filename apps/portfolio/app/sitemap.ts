@@ -11,6 +11,7 @@ type StaticEntry = {
 const STATIC_ENTRIES: StaticEntry[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/sobre", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/experiencia", changeFrequency: "monthly", priority: 0.8 },
   { path: "/projetos", changeFrequency: "monthly", priority: 0.8 },
   { path: "/agente", changeFrequency: "monthly", priority: 0.8 },
   { path: "/agente/evals", changeFrequency: "monthly", priority: 0.5 },

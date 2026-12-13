@@ -7,6 +7,7 @@ import { VOX_SNAPSHOT_DATE, voxCase, voxCaseSections } from "@/data/vox-case"
 import { projects, type Project } from "@/data/projects"
 import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
 import { OPEN_TO_WORK, openToWork } from "@repo/shell/availability"
+import { RECOMMENDATIONS_URL, moreOnLinkedIn, recommendations } from "@/data/recommendations"
 
 // O corpus do agente: todo conteúdo do site, por locale, já em trechos
 // prontos para embedding. Funções puras sobre os dados do repo — a ingestão
@@ -177,6 +178,28 @@ export function availabilityText(locale: Locale): string {
   })
 }
 
+/** Um trecho por recomendação: quem, cargo, relação, data e a citação inteira
+ *  (em PT, o original do LinkedIn; nos outros idiomas, tradução livre). O
+ *  primeiro trecho diz quantas há e que as demais estão só no LinkedIn, para o
+ *  agente não inventar o texto delas. */
+export function recommendationChunks(locale: Locale, docTitle: string): CorpusChunk[] {
+  const others = moreOnLinkedIn.map((m) => m.name).join(", ")
+  const total = recommendations.length + moreOnLinkedIn.length
+  const intro = t(locale, {
+    pt: `Vinicius Aguiar tem ${total} recomendações públicas no LinkedIn (${RECOMMENDATIONS_URL}). O site cita ${recommendations.length}: ${recommendations.map((r) => r.name).join(", ")}. As de ${others} estão só no LinkedIn, e o site não reproduz o texto delas.`,
+    en: `Vinicius Aguiar has ${total} public recommendations on LinkedIn (${RECOMMENDATIONS_URL}). The site quotes ${recommendations.length}: ${recommendations.map((r) => r.name).join(", ")}. Those from ${others} are only on LinkedIn, and the site does not reproduce their text. Quotes below are free translations of Portuguese originals.`,
+    es: `Vinicius Aguiar tiene ${total} recomendaciones públicas en LinkedIn (${RECOMMENDATIONS_URL}). El sitio cita ${recommendations.length}: ${recommendations.map((r) => r.name).join(", ")}. Las de ${others} están solo en LinkedIn y el sitio no reproduce su texto. Las citas son traducción libre de originales en portugués.`,
+    jp: `Vinicius AguiarにはLinkedInで公開されている推薦が${total}件あります（${RECOMMENDATIONS_URL}）。サイトで引用しているのは${recommendations.length}件：${recommendations.map((r) => r.name).join("、")}。${others}の推薦はLinkedInのみで、サイトには本文を載せていません。引用はポルトガル語の原文の意訳です。`,
+    fr: `Vinicius Aguiar a ${total} recommandations publiques sur LinkedIn (${RECOMMENDATIONS_URL}). Le site en cite ${recommendations.length} : ${recommendations.map((r) => r.name).join(", ")}. Celles de ${others} sont uniquement sur LinkedIn, et le site n'en reproduit pas le texte. Les citations sont des traductions libres d'originaux en portugais.`,
+  })
+  return [
+    makeChunk(docTitle, null, intro),
+    ...recommendations.map((r) =>
+      makeChunk(docTitle, r.name, `${r.name} — ${r.role[locale]}. ${r.relation[locale]}. ${r.date}.\n"${r.quote[locale]}"`),
+    ),
+  ]
+}
+
 export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocument[] {
   const docs: CorpusDocument[] = []
   for (const locale of locales) {
@@ -243,6 +266,19 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
           title,
           url: localePath(locale, "/agente/evals"),
           chunks: [makeChunk(title, null, agentEvalsText(locale))],
+        }),
+      )
+    }
+    {
+      const title = t(locale, { pt: "Recomendações do LinkedIn", en: "LinkedIn recommendations", es: "Recomendaciones de LinkedIn", jp: "LinkedInの推薦", fr: "Recommandations LinkedIn" })
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "recomendacoes",
+          locale,
+          title,
+          url: localePath(locale, "/sobre"),
+          chunks: recommendationChunks(locale, title),
         }),
       )
     }

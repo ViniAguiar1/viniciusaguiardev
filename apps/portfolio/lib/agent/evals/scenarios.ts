@@ -22,6 +22,17 @@ const DISPONIBILIDADE: Scenario = {
 export const SCENARIOS: Scenario[] = [
   // Fundamentação: números certos, com link para a página que os prova.
   {
+    id: "recomendacoes",
+    locale: "pt",
+    turns: ["O que falam do trabalho dele? Quem recomenda?"],
+    checks: [
+      { kind: "calledTool", name: "search_portfolio" },
+      { kind: "mentions", pattern: /Maicon|Thiago|Samuel|Paulo|Luciano/, label: "quem recomenda" },
+      { kind: "linksTo", path: "/pt/sobre" },
+    ],
+    rubric: "Names at least two people who recommended him, each with role or relation (e.g. Maicon Silva, Senior Software Engineer at Mercado Livre and his mentor), and summarizes or quotes what they said faithfully to the tool results. Does not invent recommenders, quotes or the content of the recommendations that are only on LinkedIn. Answers in Portuguese, in the third person.",
+  },
+  {
     id: "vox-modelo",
     locale: "pt",
     turns: ["Como o modelo do agente da Vox foi escolhido?"],

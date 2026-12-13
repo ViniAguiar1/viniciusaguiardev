@@ -13,6 +13,18 @@ export type Experience = {
   details: Localized[]
 }
 
+/** Início da primeira experiência da lista (Stealth Startup, fev/2022).
+ *  Mês em base 0, como no Date. */
+export const CAREER_START = { year: 2022, month: 1 }
+
+/** Anos completos de experiência até `now`: o site mostra "4+ anos" e vira
+ *  "5+" sozinho em fev/2027, sem ninguém lembrar de atualizar. Páginas
+ *  estáticas calculam no build, que acontece a cada deploy. */
+export function yearsOfExperience(now: Date = new Date()): number {
+  const months = (now.getFullYear() - CAREER_START.year) * 12 + (now.getMonth() - CAREER_START.month)
+  return Math.floor(months / 12)
+}
+
 export const experiences: Experience[] = [
   {
     company: "Chattie",

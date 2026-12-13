@@ -42,6 +42,19 @@ export const COVER_STYLES = {
       "Limited flat palette: the background color, pure white card, pure black outlines and shadows, warm mustard yellow and soft lilac as small accents on the stickers and subject.",
     backgrounds: ["burnt orange", "soft lilac", "muted sage green"],
   },
+  // Cena quente na linha do site do Chattie (trychattie.com): fundo creme,
+  // colinas em camadas com halftone, doodles de traço grosso e o assunto em
+  // peças inclinadas com sombra dura. Diferente do sticker, os elementos
+  // compõem uma paisagem em vez de enfeites soltos ao redor de um card.
+  // Criado em 2026-12-13 só neste site; ainda não copiado para o
+  // cover-styles.ts do aguiarlabs.
+  landscape: {
+    label: "Cena quente (linha Chattie)",
+    prompt:
+      "Warm, playful editorial illustration in a hand-drawn neo-brutalist style, like the hero of a modern SaaS landing page. Warm cream background with a soft peach glow in one upper corner. The lower third of the frame is a layered landscape of rolling flat hills in soft lilac, muted sage green and burnt orange, the orange hill filled with a fine halftone dot pattern. In the sky, a few small doodles drawn with thick black ink outlines: a simple sun with short rays and a small puffy cloud. In the center foreground, the subject drawn as chunky objects with thick black outlines and flat fills, slightly tilted at different angles, each with a hard offset solid black drop shadow. Clean confident ink lines, flat color, no realistic shading.",
+    palette:
+      "Warm cream, deep forest green, burnt orange, soft lilac and muted sage green, with pure black outlines and shadows. No other colors.",
+  },
 } as const
 
 export type CoverStyleId = keyof typeof COVER_STYLES

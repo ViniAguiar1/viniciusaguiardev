@@ -1,5 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install --frozen-lockfile",
-  "crons": [{ "path": "/api/cron/keepalive", "schedule": "0 12 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/keepalive",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/agent-health",
+      "schedule": "0 13 * * *"
+    }
+  ]
 }

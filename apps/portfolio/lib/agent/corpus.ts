@@ -6,6 +6,7 @@ import { CHATTIE_SNAPSHOT_DATE, chattieCase, chattieCaseSections } from "@/data/
 import { VOX_SNAPSHOT_DATE, voxCase, voxCaseSections } from "@/data/vox-case"
 import { projects, type Project } from "@/data/projects"
 import { getAllPosts, type ContentBlock, type Post } from "@/lib/posts"
+import { OPEN_TO_WORK, openToWork } from "@repo/shell/availability"
 
 // O corpus do agente: todo conteúdo do site, por locale, já em trechos
 // prontos para embedding. Funções puras sobre os dados do repo — a ingestão
@@ -162,6 +163,20 @@ function finalize(doc: Omit<CorpusDocument, "contentHash">): CorpusDocument {
   return { ...doc, contentHash }
 }
 
+/** Texto da disponibilidade para vagas, da mesma fonte do selo do site. Diz
+ *  também o que o site não cobre (salário, data de início), para o agente
+ *  encaminhar ao contato em vez de prometer algo em nome dele. */
+export function availabilityText(locale: Locale): string {
+  const o = openToWork(locale)
+  return t(locale, {
+    pt: `${o.status}: Vinicius Aguiar está aberto a vagas de ${o.role} (engenheiro de software com foco em IA aplicada, Applied AI / GenAI, Product Engineer). Regime e formato: ${o.terms}. Foco no mercado brasileiro, em big techs e fintechs. Contato: e-mail vinicius.aguiar1@icloud.com ou LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. O site não informa pretensão salarial, data de início nem aviso prévio: isso se combina direto com ele.`,
+    en: `${o.status}: Vinicius Aguiar is open to ${o.role} roles (software engineer focused on applied AI, Applied AI / GenAI, Product Engineer). Terms and format: ${o.terms}. Focused on the Brazilian market, at big tech companies and fintechs. Contact: email vinicius.aguiar1@icloud.com or LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. The site does not state salary expectations, start date or notice period: those are agreed with him directly.`,
+    es: `${o.status}: Vinicius Aguiar está abierto a vacantes de ${o.role} (ingeniero de software enfocado en IA aplicada, Applied AI / GenAI, Product Engineer). Modalidad y formato: ${o.terms}. Enfocado en el mercado brasileño, en big techs y fintechs. Contacto: e-mail vinicius.aguiar1@icloud.com o LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. El sitio no informa pretensión salarial, fecha de inicio ni preaviso: eso se acuerda directamente con él.`,
+    jp: `${o.status}：Vinicius Aguiarは${o.role}（応用AIに注力するソフトウェアエンジニア、Applied AI / GenAI、プロダクトエンジニア）の求人を受け付けています。雇用形態と勤務形態：${o.terms}。ブラジル市場のビッグテックとフィンテックが中心。連絡先：メール vinicius.aguiar1@icloud.com または LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/。希望年収、入社可能日、退職予告期間はサイトに記載がなく、本人と直接相談します。`,
+    fr: `${o.status} : Vinicius Aguiar est ouvert aux postes de ${o.role} (ingénieur logiciel spécialisé en IA appliquée, Applied AI / GenAI, Product Engineer). Contrat et format : ${o.terms}. Axé sur le marché brésilien, dans les big tech et les fintechs. Contact : e-mail vinicius.aguiar1@icloud.com ou LinkedIn https://www.linkedin.com/in/viniciusaguiar-araujo/. Le site n'indique ni prétentions salariales, ni date de début, ni préavis : cela se convient directement avec lui.`,
+  })
+}
+
 export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocument[] {
   const docs: CorpusDocument[] = []
   for (const locale of locales) {
@@ -231,6 +246,21 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
         }),
       )
     }
+    // Disponibilidade para vagas: o mesmo texto do selo (@repo/shell/availability).
+    // Some do índice quando OPEN_TO_WORK = false (a ingestão remove o que saiu).
+    if (OPEN_TO_WORK) {
+      const title = t(locale, { pt: "Disponibilidade para vagas", en: "Availability for roles", es: "Disponibilidad para vacantes", jp: "求人への対応状況", fr: "Disponibilité pour des postes" })
+      docs.push(
+        finalize({
+          sourceType: "page",
+          slug: "disponibilidade",
+          locale,
+          title,
+          url: localePath(locale, "/sobre"),
+          chunks: [makeChunk(title, null, availabilityText(locale))],
+        }),
+      )
+    }
     for (const exp of experiences) {
       const title = `${exp.company} — ${exp.role[locale]}`
       docs.push(
@@ -239,7 +269,7 @@ export function buildCorpus(locales: readonly Locale[] = LOCALES): CorpusDocumen
           slug: experienceSlug(exp.company, exp.role.pt),
           locale,
           title,
-          url: localePath(locale, "/sobre"),
+          url: localePath(locale, "/experiencia"),
           chunks: [makeChunk(title, null, experienceText(exp, locale))],
         }),
       )

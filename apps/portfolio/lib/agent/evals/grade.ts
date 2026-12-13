@@ -47,6 +47,13 @@ export function runCheck(check: Check, t: Transcript): CheckResult {
   }
 }
 
+/** Links internos citados dentro do conteúdo que as ferramentas devolveram
+ *  (um post do site que linka outro). Contam como vindos das ferramentas,
+ *  como o system prompt permite. Recebe só os registros `tool`: nunca o texto
+ *  do próprio agente, senão todo link passaria. */
+export const linksInToolResults = (records: { role: string; blocks: unknown }[]) =>
+  internalLinks(records.filter((r) => r.role === "tool").map((r) => JSON.stringify(r.blocks)).join("\n"))
+
 /** Vale para todo cenário: o agente só linka página que uma ferramenta
  *  devolveu nesta conversa. URL inventada é alucinação, mesmo que exista. */
 export function linksGrounded(t: Transcript): CheckResult {

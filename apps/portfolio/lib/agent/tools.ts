@@ -136,7 +136,7 @@ async function run(name: ToolName, input: unknown, { db, locale }: ToolContext):
             .join("\n"),
         )
         .join("\n\n")
-      return { content, sources: [{ title: "Sobre", url: localePath(locale, "/sobre") }], count: experiences.length }
+      return { content, sources: [{ title: "Experiência", url: localePath(locale, "/experiencia") }], count: experiences.length }
     }
   }
 }

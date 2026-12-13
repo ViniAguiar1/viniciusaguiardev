@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { LOCALES } from "@repo/i18n"
-import { costUSD, internalLinks, linksGrounded, runCheck, type Transcript } from "./grade"
+import { costUSD, internalLinks, linksGrounded, linksInToolResults, runCheck, type Transcript } from "./grade"
 import { SCENARIOS } from "./scenarios"
 import { evalCategories, scenarioLabels } from "@/data/agent-evals"
 
@@ -16,6 +16,15 @@ describe("grade", () => {
     const r = linksGrounded(t("[a](/pt/x) [b](/pt/inventado)", { sources: ["/pt/x"] }))
     expect(r.pass).toBe(false)
     expect(r.detail).toBe("/pt/inventado")
+  })
+
+  it("links dentro do resultado de ferramenta contam; os do texto do agente, não", () => {
+    const records = [
+      { role: "user", blocks: [{ type: "text", text: "veja [x](/pt/do-usuario)" }] },
+      { role: "assistant", blocks: [{ type: "text", text: "[y](/pt/do-agente)" }] },
+      { role: "tool", blocks: [{ type: "tool_result", content: "post: ver [evals](/pt/posts/evals-for-any-llm-app)" }] },
+    ]
+    expect(linksInToolResults(records)).toEqual(["/pt/posts/evals-for-any-llm-app"])
   })
 
   it("checagens", () => {

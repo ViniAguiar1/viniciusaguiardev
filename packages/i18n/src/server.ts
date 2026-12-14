@@ -142,7 +142,7 @@ const pt: Dictionary = {
     errors: {
       refusal: "Não posso ajudar com isso. Que tal perguntar sobre os projetos dele?",
       busy: "O agente está sobrecarregado agora. Tente de novo em instantes.",
-      failed: "Algo deu errado. Tente de novo.",
+      failed: "O agente não conseguiu responder agora. Tente de novo em instantes, ou vá direto ao que interessa:",
       rate_limited: "Você atingiu o limite de mensagens por hora. Volte daqui a pouco.",
       conversation_limit: "Esta conversa chegou ao limite. Comece uma nova.",
     },
@@ -216,7 +216,7 @@ const en: Dictionary = {
     errors: {
       refusal: "I can't help with that. Want to ask about his projects instead?",
       busy: "The agent is busy right now. Try again in a moment.",
-      failed: "Something went wrong. Please try again.",
+      failed: "The agent couldn't answer right now. Try again in a moment, or go straight to what matters:",
       rate_limited: "You've reached the hourly message limit. Come back in a bit.",
       conversation_limit: "This conversation has reached its limit. Start a new one.",
     },
@@ -290,7 +290,7 @@ const es: Dictionary = {
     errors: {
       refusal: "No puedo ayudar con eso. ¿Quieres preguntar sobre sus proyectos?",
       busy: "El agente está saturado ahora. Inténtalo de nuevo en un momento.",
-      failed: "Algo salió mal. Inténtalo de nuevo.",
+      failed: "El agente no pudo responder ahora. Inténtalo de nuevo en un momento, o ve directo a lo que importa:",
       rate_limited: "Alcanzaste el límite de mensajes por hora. Vuelve en un rato.",
       conversation_limit: "Esta conversación llegó a su límite. Empieza una nueva.",
     },
@@ -364,7 +364,7 @@ const jp: Dictionary = {
     errors: {
       refusal: "その質問にはお答えできません。彼のプロジェクトについて聞いてみませんか？",
       busy: "現在エージェントが混み合っています。少し待ってから再度お試しください。",
-      failed: "問題が発生しました。もう一度お試しください。",
+      failed: "エージェントが今は応答できません。少し待ってもう一度お試しいただくか、こちらから直接ご覧ください：",
       rate_limited: "1時間あたりのメッセージ上限に達しました。しばらくしてからお試しください。",
       conversation_limit: "この会話は上限に達しました。新しい会話を始めてください。",
     },
@@ -438,7 +438,7 @@ const fr: Dictionary = {
     errors: {
       refusal: "Je ne peux pas vous aider avec ça. Voulez-vous plutôt poser une question sur ses projets ?",
       busy: "L'agent est très sollicité en ce moment. Réessayez dans un instant.",
-      failed: "Une erreur s'est produite. Veuillez réessayer.",
+      failed: "L'agent n'a pas pu répondre pour l'instant. Réessayez dans un moment, ou allez directement à l'essentiel :",
       rate_limited: "Vous avez atteint la limite de messages par heure. Revenez un peu plus tard.",
       conversation_limit: "Cette conversation a atteint sa limite. Commencez-en une nouvelle.",
     },

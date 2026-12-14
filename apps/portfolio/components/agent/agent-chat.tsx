@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { ArrowUp, Check, ChevronRight, Loader2, RotateCcw, Sparkle, X } from "lucide-react"
 import type { Dictionary, Locale } from "@repo/i18n/server"
 import { cn } from "@repo/ui/utils"
+import { localePath, t } from "@repo/i18n"
 import { AgentMarkdown } from "./agent-markdown"
 import { readAgentStream, type AgentErrorCode, type AgentSource } from "./agent-stream"
 
@@ -117,6 +118,34 @@ function Steps({ message, labels }: { message: AssistantMessage; labels: Labels 
             )
           })}
         </ol>
+      )}
+    </div>
+  )
+}
+
+/** Quando o agente falha (API fora, sem crédito, banco pausado), o visitante
+ *  ainda acha o caminho: cases, trajetória e contato direto. Em 2026-12-13 o
+ *  agente ficou fora por falta de crédito na Anthropic e quem perguntava só
+ *  via "Algo deu errado". */
+function FailedFallback({ locale }: { locale: Locale }) {
+  const links = [
+    { href: localePath(locale, "/projetos"), label: t(locale, { pt: "Cases e projetos", en: "Case studies and projects", es: "Casos y proyectos", jp: "ケーススタディとプロジェクト", fr: "Études de cas et projets" }) },
+    { href: localePath(locale, "/experiencia"), label: t(locale, { pt: "Experiência", en: "Experience", es: "Experiencia", jp: "経歴", fr: "Expérience" }) },
+    { href: "mailto:vinicius.aguiar1@icloud.com", label: "E-mail" },
+    { href: "https://www.linkedin.com/in/viniciusaguiar-araujo/", label: "LinkedIn", external: true },
+  ]
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {links.map((l) =>
+        l.href.startsWith("/") ? (
+          <Link key={l.href} href={l.href} className="rounded-full border border-line px-3 py-1 text-xs text-fg transition-colors hover:border-field">
+            {l.label}
+          </Link>
+        ) : (
+          <a key={l.href} href={l.href} {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full border border-line px-3 py-1 text-xs text-fg transition-colors hover:border-field">
+            {l.label}
+          </a>
+        ),
       )}
     </div>
   )
@@ -365,7 +394,12 @@ export function AgentChat({
             <div key={i} className="space-y-4">
               <Steps message={m} labels={labels} />
               {m.text && <AgentMarkdown text={m.text} />}
-              {m.error && <p className="rounded-xl border border-line bg-card px-4 py-3 text-sm text-mu">{labels.errors[m.error]}</p>}
+              {m.error && (
+                <div className="rounded-xl border border-line bg-card px-4 py-3 text-sm text-mu">
+                  <p>{labels.errors[m.error]}</p>
+                  {m.error === "failed" && <FailedFallback locale={locale} />}
+                </div>
+              )}
               {!m.pending && m.sources.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="mr-1 text-xs text-mu">{labels.sources}</span>
